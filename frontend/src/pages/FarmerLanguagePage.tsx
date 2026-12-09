@@ -4,6 +4,7 @@ import { ArrowLeftRight, Globe, UserCheck, Volume2 } from "lucide-react";
 import { Logo } from "../components/Logo";
 import { Button, StatusPill } from "../components/ui";
 import { saveStoredLanguage, type LanguageCode } from "../i18n";
+import { speakViaBackendOrBrowser, stopAllVoicePlayback } from "../utils/voice";
 
 interface LanguageOption {
   code: LanguageCode;
@@ -50,20 +51,17 @@ export const FarmerLanguagePage: React.FC = () => {
 
   useEffect(() => {
     document.documentElement.lang = "en";
+    return () => stopAllVoicePlayback();
   }, []);
 
   const chooseLanguage = (code: LanguageCode) => {
+    stopAllVoicePlayback();
     saveStoredLanguage(code);
     navigate("/farmer/call", { state: { language: code } });
   };
 
   const speakOption = (opt: LanguageOption) => {
-    if (!("speechSynthesis" in window)) return;
-    window.speechSynthesis.cancel();
-    const utter = new SpeechSynthesisUtterance(opt.speechPrompt);
-    utter.lang = opt.speechLang;
-    utter.rate = 0.95;
-    window.speechSynthesis.speak(utter);
+    void speakViaBackendOrBrowser(opt.speechPrompt, opt.code);
   };
 
   useEffect(() => {

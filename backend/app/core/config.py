@@ -38,7 +38,16 @@ class Settings(BaseSettings):
 
     ELEVENLABS_API_KEY: str = ""
     ELEVENLABS_AGENT_ID: str = ""
-    ELEVENLABS_VOICE_ID: str = ""
+    ELEVENLABS_VOICE_ID: str = "EXAVITQu4vr4xnSDxMaL"
+    ELEVENLABS_TELUGU_MODEL_ID: str = "eleven_v3"
+    ELEVENLABS_MULTILINGUAL_MODEL_ID: str = "eleven_multilingual_v2"
+    ELEVENLABS_OUTPUT_FORMAT: str = "mp3_44100_128"
+    ELEVENLABS_VOICE_SPEED_TE: float = 0.94
+    ELEVENLABS_VOICE_SPEED_DEFAULT: float = 0.98
+    ELEVENLABS_STABILITY_TE: float = 0.5
+    ELEVENLABS_STABILITY_DEFAULT: float = 0.65
+    ELEVENLABS_SIMILARITY_BOOST: float = 0.8
+    ELEVENLABS_USE_SPEAKER_BOOST: bool = True
 
     JWT_SECRET_KEY: str = "dev-only-insecure-secret-change-in-production"
     JWT_ALGORITHM: str = "HS256"

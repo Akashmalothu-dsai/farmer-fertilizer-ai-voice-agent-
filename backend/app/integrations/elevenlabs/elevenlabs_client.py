@@ -311,6 +311,12 @@ MULTILINGUAL_PROMPTS = {
 _TTS_CACHE: dict[tuple[str, str, str, str], str] = {}
 _TTS_CACHE_LOCK = threading.Lock()
 _MAX_TTS_CACHE_ENTRIES = 200
+DEFAULT_PREMADE_VOICE_ID = "EXAVITQu4vr4xnSDxMaL"
+
+
+def _normalize_tts_text(text: str) -> str:
+    """Collapse redundant whitespace so TTS pacing and caching are consistent."""
+    return " ".join(text.split())
 
 
 class ElevenLabsClient:
@@ -325,6 +331,36 @@ class ElevenLabsClient:
         template = lang_map.get(key) or MULTILINGUAL_PROMPTS["en"].get(key, "")
         return template.format(**kwargs) if kwargs else template
 
+    def _build_tts_payload(self, text: str, language: str, settings: Any) -> tuple[str, dict[str, Any]]:
+        is_telugu = language == "te"
+        # eleven_multilingual_v2 does not support Telugu; eleven_v3 supports Telugu natively.
+        model_id = (
+            settings.ELEVENLABS_TELUGU_MODEL_ID
+            if is_telugu
+            else settings.ELEVENLABS_MULTILINGUAL_MODEL_ID
+        )
+        payload: dict[str, Any] = {
+            "text": text,
+            "model_id": model_id,
+            "voice_settings": {
+                "stability": (
+                    settings.ELEVENLABS_STABILITY_TE
+                    if is_telugu
+                    else settings.ELEVENLABS_STABILITY_DEFAULT
+                ),
+                "similarity_boost": settings.ELEVENLABS_SIMILARITY_BOOST,
+                "use_speaker_boost": settings.ELEVENLABS_USE_SPEAKER_BOOST,
+                "speed": (
+                    settings.ELEVENLABS_VOICE_SPEED_TE
+                    if is_telugu
+                    else settings.ELEVENLABS_VOICE_SPEED_DEFAULT
+                ),
+            },
+        }
+        if is_telugu:
+            payload["language_code"] = "te"
+        return model_id, payload
+
     def synthesize_speech(self, text: str, language: str = "en") -> VoiceSynthesisResult:
         settings = get_settings()
         if settings.effective_voice_mode != "elevenlabs":
@@ -335,11 +371,13 @@ class ElevenLabsClient:
                 audio_base64=None,
             )
 
-        voice_id = settings.ELEVENLABS_VOICE_ID or "EXAVITQu4vr4xnSDxMaL"
-        is_telugu = language == "te"
-        # eleven_multilingual_v2 does not support Telugu; eleven_v3 supports Telugu natively.
-        model_id = "eleven_v3" if is_telugu else "eleven_multilingual_v2"
-        cache_key = (voice_id, model_id, language, text)
+        normalized_text = _normalize_tts_text(text)
+        if not normalized_text:
+            return VoiceSynthesisResult(mode="mock", text=text, language=language)
+
+        primary_voice_id = (settings.ELEVENLABS_VOICE_ID or DEFAULT_PREMADE_VOICE_ID).strip()
+        model_id, payload = self._build_tts_payload(normalized_text, language, settings)
+        cache_key = (primary_voice_id, model_id, language, normalized_text)
         with _TTS_CACHE_LOCK:
             cached = _TTS_CACHE.get(cache_key)
         if cached:
@@ -350,48 +388,49 @@ class ElevenLabsClient:
                 audio_base64=cached,
             )
 
-        payload: dict[str, Any] = {
-            "text": text,
-            "model_id": model_id,
-            "voice_settings": (
-                {"stability": 0.5, "similarity_boost": 0.8}
-                if is_telugu
-                else {"stability": 0.55, "similarity_boost": 0.75}
-            ),
-        }
-        if is_telugu:
-            payload["language_code"] = "te"
+        candidate_voices = [primary_voice_id]
+        if primary_voice_id != DEFAULT_PREMADE_VOICE_ID:
+            candidate_voices.append(DEFAULT_PREMADE_VOICE_ID)
 
-        url = f"https://api.elevenlabs.io/v1/text-to-speech/{voice_id}"
+        headers = {
+            "xi-api-key": settings.ELEVENLABS_API_KEY,
+            "Content-Type": "application/json",
+            "Accept": "audio/mpeg",
+        }
+        output_format = settings.ELEVENLABS_OUTPUT_FORMAT or "mp3_44100_128"
+
         try:
             with httpx.Client(timeout=20.0) as client:
-                resp = client.post(
-                    url,
-                    headers={
-                        "xi-api-key": settings.ELEVENLABS_API_KEY,
-                        "Content-Type": "application/json",
-                        "Accept": "audio/mpeg",
-                    },
-                    json=payload,
-                )
-            if resp.status_code >= 400:
-                logger.warning(
-                    "ElevenLabs TTS returned %s (%s); falling back to mock",
-                    resp.status_code,
-                    resp.text[:200],
-                )
-                return VoiceSynthesisResult(mode="mock", text=text, language=language)
-            encoded = base64.b64encode(resp.content).decode("ascii")
-            with _TTS_CACHE_LOCK:
-                if len(_TTS_CACHE) >= _MAX_TTS_CACHE_ENTRIES:
-                    _TTS_CACHE.pop(next(iter(_TTS_CACHE)))
-                _TTS_CACHE[cache_key] = encoded
-            return VoiceSynthesisResult(
-                mode="elevenlabs",
-                text=text,
-                language=language,
-                audio_base64=encoded,
-            )
+                for idx, vid in enumerate(candidate_voices):
+                    url = f"https://api.elevenlabs.io/v1/text-to-speech/{vid}?output_format={output_format}"
+                    resp = client.post(url, headers=headers, json=payload)
+                    if resp.status_code in (402, 404) and idx + 1 < len(candidate_voices):
+                        logger.warning(
+                            "ElevenLabs voice %s returned %s; retrying with premade voice %s",
+                            vid,
+                            resp.status_code,
+                            candidate_voices[idx + 1],
+                        )
+                        continue
+                    if resp.status_code >= 400:
+                        logger.warning(
+                            "ElevenLabs TTS returned %s (%s); falling back to mock",
+                            resp.status_code,
+                            resp.text[:200],
+                        )
+                        return VoiceSynthesisResult(mode="mock", text=text, language=language)
+                    encoded = base64.b64encode(resp.content).decode("ascii")
+                    with _TTS_CACHE_LOCK:
+                        if len(_TTS_CACHE) >= _MAX_TTS_CACHE_ENTRIES:
+                            _TTS_CACHE.pop(next(iter(_TTS_CACHE)))
+                        _TTS_CACHE[cache_key] = encoded
+                    return VoiceSynthesisResult(
+                        mode="elevenlabs",
+                        text=text,
+                        language=language,
+                        audio_base64=encoded,
+                    )
+            return VoiceSynthesisResult(mode="mock", text=text, language=language)
         except Exception:
             logger.exception("ElevenLabs TTS failed; falling back to mock")
             return VoiceSynthesisResult(mode="mock", text=text, language=language)

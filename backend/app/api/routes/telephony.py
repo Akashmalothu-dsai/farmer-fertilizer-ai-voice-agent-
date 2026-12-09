@@ -1,7 +1,8 @@
 import json
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, Request, Response, WebSocket, WebSocketDisconnect
+from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
@@ -105,6 +106,30 @@ async def exotel_events(request: Request, db: Session = Depends(get_db)):
             call_sid=event.call_sid,
         )
     return orchestrator.get_call_state(db, session.id)
+
+
+class TTSRequest(BaseModel):
+    text: str = Field(..., min_length=1, max_length=1000)
+    language: Literal["te", "en", "hi"] = "en"
+
+
+class TTSResponse(BaseModel):
+    voice_mode: str
+    language: str
+    audio_base64: str | None = None
+    content_type: str = "audio/mpeg"
+
+
+@router.post("/tts", response_model=TTSResponse)
+def synthesize_prompt_tts(payload: TTSRequest):
+    """Synthesize multilingual prompt audio via ElevenLabs (with mock fallback)."""
+    result = elevenlabs_client.synthesize_speech(payload.text, language=payload.language)
+    return TTSResponse(
+        voice_mode=result.mode,
+        language=result.language,
+        audio_base64=result.audio_base64,
+        content_type=result.content_type,
+    )
 
 
 @router.get("/elevenlabs-config")
