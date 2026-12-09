@@ -287,4 +287,4 @@ Developed for **VYUH 11.0 — Hack for Good: Open Innovation Hackathon** (Domain
 | Team Member | Role & Focus | LinkedIn |
 | :--- | :--- | :--- |
 | **Akash Malothu** | Backend Architecture, IVR Workflow & Database Design | [linkedin.com/in/malothu-akash-85b29836b](https://www.linkedin.com/in/malothu-akash-85b29836b/) |
-| **Gokul Sanjay** | Full-Stack Integration, AI Voice Pipeline & System Engineering | [Connect with me on @linkedin](https://www.linkedin.com/in/gokulsanjayreddychatrala/) |
+| **Gokul Sanjay** | Full-Stack Integration, AI Voice Pipeline & System Engineering | [Connect with me on linkedin](https://www.linkedin.com/in/gokulsanjayreddychatrala/) |
