@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { CheckCircle2, Plus, XCircle } from "lucide-react";
 import { Button, Card, DataTable, Notice, StatusPill } from "../components/ui";
+import { useAuth } from "../hooks/useAuth";
 import { api } from "../services/api";
 import type { Dealer } from "../types";
 
@@ -8,6 +9,8 @@ const INPUT_CLASS =
   "min-h-[40px] bg-surface border border-line rounded-lg px-3 py-1.5 text-[13px] text-ink";
 
 export const DealersPage: React.FC = () => {
+  const { user } = useAuth();
+  const canManage = user?.role === "SUPER_ADMIN" || user?.role === "DEPARTMENT_ADMIN";
   const [dealers, setDealers] = useState<Dealer[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -49,7 +52,7 @@ export const DealersPage: React.FC = () => {
         longitude: Number(form.longitude),
         service_radius_km: Number(form.service_radius_km),
       });
-      setForm({ ...form, dealer_code: "", shop_name: "" });
+      setForm({ ...form, dealer_code: "", shop_name: "", service_radius_km: "25" });
       setShowForm(false);
       load();
     } catch (err: unknown) {
@@ -62,8 +65,8 @@ export const DealersPage: React.FC = () => {
     try {
       await api.put(`/admin/dealers/${d.id}`, { is_active: !d.is_active });
       load();
-    } catch (err: any) {
-      setError(err.message || "Failed to update dealer status");
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Failed to update dealer status");
     }
   };
 
@@ -85,38 +88,22 @@ export const DealersPage: React.FC = () => {
           <h1 className="font-display text-[22px] font-bold text-ink">Dealer Management</h1>
           <p className="text-[14px] text-ink-2">Authorized fertilizer shops and service radii.</p>
         </div>
-        <Button
-          variant="primary"
-          size="md"
-          onClick={() => setShowForm((prev) => !prev)}
-          className="w-full sm:w-auto"
-        >
-          <Plus className="w-4 h-4" aria-hidden="true" />
-          <span>{showForm ? "Close form" : "Add Dealer"}</span>
-        </Button>
+        {canManage && (
+          <Button
+            variant="primary"
+            size="md"
+            onClick={() => setShowForm((prev) => !prev)}
+            className="w-full sm:w-auto"
+          >
+            <Plus className="w-4 h-4" aria-hidden="true" />
+            <span>{showForm ? "Close form" : "Add Dealer"}</span>
+          </Button>
+        )}
       </div>
 
-<<<<<<< HEAD
-      <form onSubmit={handleCreate} className="bg-white border border-slate-200 rounded-xl p-4 grid grid-cols-2 md:grid-cols-5 gap-3">
-        <input placeholder="Code (DLR-005)" value={form.dealer_code} onChange={(e) => setForm({ ...form, dealer_code: e.target.value })} className="border rounded-lg px-3 py-2 text-sm" required />
-        <input placeholder="Shop Name" value={form.shop_name} onChange={(e) => setForm({ ...form, shop_name: e.target.value })} className="border rounded-lg px-3 py-2 text-sm" required />
-        <input placeholder="Contact Name" value={form.contact_name} onChange={(e) => setForm({ ...form, contact_name: e.target.value })} className="border rounded-lg px-3 py-2 text-sm" required />
-        <input placeholder="Mobile" value={form.mobile_number} onChange={(e) => setForm({ ...form, mobile_number: e.target.value })} className="border rounded-lg px-3 py-2 text-sm" required />
-        <input placeholder="Address" value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} className="border rounded-lg px-3 py-2 text-sm" required />
-        <input placeholder="Village" value={form.village} onChange={(e) => setForm({ ...form, village: e.target.value })} className="border rounded-lg px-3 py-2 text-sm" required />
-        <input placeholder="District" value={form.district} onChange={(e) => setForm({ ...form, district: e.target.value })} className="border rounded-lg px-3 py-2 text-sm" required />
-        <input type="number" step="0.0001" placeholder="Lat" value={form.latitude} onChange={(e) => setForm({ ...form, latitude: e.target.value })} className="border rounded-lg px-3 py-2 text-sm" required />
-        <input type="number" step="0.0001" placeholder="Lon" value={form.longitude} onChange={(e) => setForm({ ...form, longitude: e.target.value })} className="border rounded-lg px-3 py-2 text-sm" required />
-        <input type="number" step="1" min="1" placeholder="Radius (km)" value={form.service_radius_km} onChange={(e) => setForm({ ...form, service_radius_km: e.target.value })} className="border rounded-lg px-3 py-2 text-sm" required />
-        <button type="submit" className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-semibold text-sm px-4 py-2">
-          Add Dealer
-        </button>
-      </form>
-=======
       {error && <Notice tone="error">{error}</Notice>}
->>>>>>> 1c00bcaf20deb7e8509038cd08b75dad0550f556
 
-      {showForm && (
+      {canManage && showForm && (
         <Card padding="md">
           <form onSubmit={handleCreate} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
             <input placeholder="Code (DLR-005)" value={form.dealer_code} onChange={(e) => setForm({ ...form, dealer_code: e.target.value })} className={INPUT_CLASS} required />
@@ -128,6 +115,7 @@ export const DealersPage: React.FC = () => {
             <input placeholder="District" value={form.district} onChange={(e) => setForm({ ...form, district: e.target.value })} className={INPUT_CLASS} required />
             <input type="number" step="0.0001" placeholder="Lat" value={form.latitude} onChange={(e) => setForm({ ...form, latitude: e.target.value })} className={INPUT_CLASS} required />
             <input type="number" step="0.0001" placeholder="Lon" value={form.longitude} onChange={(e) => setForm({ ...form, longitude: e.target.value })} className={INPUT_CLASS} required />
+            <input type="number" step="1" min="1" placeholder="Radius (km)" value={form.service_radius_km} onChange={(e) => setForm({ ...form, service_radius_km: e.target.value })} className={INPUT_CLASS} required />
             <Button type="submit" variant="primary" size="md" className="w-full sm:w-auto">
               Save Dealer
             </Button>
@@ -154,7 +142,7 @@ export const DealersPage: React.FC = () => {
               <th className="px-4 font-semibold">Location</th>
               <th className="px-4 font-semibold">Radius</th>
               <th className="px-4 font-semibold">Status</th>
-              <th className="px-4 font-semibold">Action</th>
+              {canManage && <th className="px-4 font-semibold">Action</th>}
             </tr>
           </thead>
           <tbody>
@@ -183,16 +171,18 @@ export const DealersPage: React.FC = () => {
                     {d.is_active ? "ACTIVE" : "INACTIVE"}
                   </StatusPill>
                 </td>
-                <td className="px-4">
-                  <Button
-                    variant="ghost"
-                    size="md"
-                    onClick={() => void toggleActive(d)}
-                    className="text-brand min-h-[36px] text-[13px]"
-                  >
-                    {d.is_active ? "Deactivate" : "Activate"}
-                  </Button>
-                </td>
+                {canManage && (
+                  <td className="px-4">
+                    <Button
+                      variant="ghost"
+                      size="md"
+                      onClick={() => void toggleActive(d)}
+                      className="text-brand min-h-[36px] text-[13px]"
+                    >
+                      {d.is_active ? "Deactivate" : "Activate"}
+                    </Button>
+                  </td>
+                )}
               </tr>
             ))}
           </tbody>

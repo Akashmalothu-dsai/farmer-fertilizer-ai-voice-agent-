@@ -28,8 +28,8 @@ export const NotificationsPage: React.FC = () => {
     try {
       await api.post(`/notifications/${id}/retry`);
       load();
-    } catch (err: any) {
-      setError(err.message || "Failed to retry notification");
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Failed to retry notification");
     }
   };
 
@@ -84,18 +84,16 @@ export const NotificationsPage: React.FC = () => {
                 <td className="px-4 py-3 whitespace-pre-wrap max-w-md text-ink">{n.message_text}</td>
                 <td className="px-4 py-3">
                   <StatusPill
-                    tone={n.status === "SENT" ? "brand" : "danger"}
+                    tone={
+                      n.status === "SENT" ? "brand" : n.status === "PENDING" ? "warn" : "danger"
+                    }
                     icon={n.status === "SENT" ? <CheckCircle2 className="w-3.5 h-3.5" /> : <AlertCircle className="w-3.5 h-3.5" />}
                   >
                     {n.status}
-<<<<<<< HEAD
-                  </span>
-                  {n.last_error && (
-                    <div className="text-[11px] text-rose-600 mt-1">{n.last_error}</div>
-                  )}
-=======
                   </StatusPill>
->>>>>>> 1c00bcaf20deb7e8509038cd08b75dad0550f556
+                  {n.last_error && (
+                    <div className="text-[12px] text-danger mt-1">{n.last_error}</div>
+                  )}
                 </td>
                 <td className="px-4 py-3 font-mono text-ink-2">{n.provider_message_id || "—"}</td>
                 <td className="px-4 py-3">

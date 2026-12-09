@@ -28,19 +28,19 @@ class FarmerUpdate(BaseModel):
 class LandParcelCreate(BaseModel):
     farmer_id: int
     survey_number: str
-    acreage: Decimal
+    acreage: Decimal = Field(..., gt=0)
     village: str
-    latitude: float
-    longitude: float
+    latitude: float = Field(..., ge=-90, le=90)
+    longitude: float = Field(..., ge=-180, le=180)
     soil_type: Optional[str] = None
     irrigation_type: Optional[str] = None
 
 
 class LandParcelUpdate(BaseModel):
-    acreage: Optional[Decimal] = None
+    acreage: Optional[Decimal] = Field(default=None, gt=0)
     village: Optional[str] = None
-    latitude: Optional[float] = None
-    longitude: Optional[float] = None
+    latitude: Optional[float] = Field(default=None, ge=-90, le=90)
+    longitude: Optional[float] = Field(default=None, ge=-180, le=180)
     soil_type: Optional[str] = None
     irrigation_type: Optional[str] = None
 
@@ -53,9 +53,9 @@ class DealerCreate(BaseModel):
     address: str
     village: str
     district: str
-    latitude: float
-    longitude: float
-    service_radius_km: float = 25.0
+    latitude: float = Field(..., ge=-90, le=90)
+    longitude: float = Field(..., ge=-180, le=180)
+    service_radius_km: float = Field(default=25.0, gt=0)
     is_active: bool = True
 
 
@@ -66,9 +66,9 @@ class DealerUpdate(BaseModel):
     address: Optional[str] = None
     village: Optional[str] = None
     district: Optional[str] = None
-    latitude: Optional[float] = None
-    longitude: Optional[float] = None
-    service_radius_km: Optional[float] = None
+    latitude: Optional[float] = Field(default=None, ge=-90, le=90)
+    longitude: Optional[float] = Field(default=None, ge=-180, le=180)
+    service_radius_km: Optional[float] = Field(default=None, gt=0)
     is_active: Optional[bool] = None
 
 
@@ -83,7 +83,7 @@ class CropCreate(BaseModel):
     name_en: str
     name_te: str
     name_hi: str
-    dtmf_option: int
+    dtmf_option: int = Field(..., ge=0)
     is_active: bool = True
 
 
@@ -91,8 +91,8 @@ class FertilizerCreate(BaseModel):
     code: str
     name: str
     unit: str = "bag"
-    bag_weight_kg: Decimal = Decimal("45.00")
-    dtmf_option: int
+    bag_weight_kg: Decimal = Field(default=Decimal("45.00"), gt=0)
+    dtmf_option: int = Field(..., ge=0)
     is_active: bool = True
 
 
@@ -101,8 +101,8 @@ class EligibilityPolicyCreate(BaseModel):
     crop_id: int
     season_id: int
     fertilizer_id: int
-    bags_per_acre: Decimal
-    max_bags_per_parcel: Optional[int] = None
+    bags_per_acre: Decimal = Field(..., gt=0)
+    max_bags_per_parcel: Optional[int] = Field(default=None, ge=1)
     description: Optional[str] = None
     is_active: bool = True
 

@@ -19,7 +19,8 @@ orchestrator = CallOrchestratorService()
 async def _extract_payload(request: Request) -> dict[str, Any]:
     content_type = request.headers.get("content-type", "")
     if "application/json" in content_type:
-        return await request.json()
+        body = await request.body()
+        return json.loads(body) if body else {}
     if "form" in content_type:
         form = await request.form()
         return dict(form)

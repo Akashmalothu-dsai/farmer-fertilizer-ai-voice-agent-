@@ -2,6 +2,7 @@ from datetime import datetime, timezone
 from typing import Optional
 
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload
 
 from app.core.exceptions import ConflictError, NotFoundError
@@ -138,7 +139,14 @@ class CropDeclarationService:
                 },
             )
         )
-        db.commit()
+        try:
+            db.commit()
+        except IntegrityError as exc:
+            db.rollback()
+            raise ConflictError(
+                "Crop already declared for this land parcel and season. Use crop correction to update.",
+                error_code="CROP_ALREADY_DECLARED",
+            ) from exc
         return self.get_declaration(db, farmer_id, land_parcel_id, season.id)  # type: ignore[return-value]
 
     def correct_crop(
@@ -206,5 +214,12 @@ class CropDeclarationService:
                 },
             )
         )
-        db.commit()
+        try:
+            db.commit()
+        except IntegrityError as exc:
+            db.rollback()
+            raise ConflictError(
+                "Crop already declared for this land parcel and season. Use crop correction to update.",
+                error_code="CROP_ALREADY_DECLARED",
+            ) from exc
         return self.get_declaration(db, farmer_id, land_parcel_id, season.id)  # type: ignore[return-value]

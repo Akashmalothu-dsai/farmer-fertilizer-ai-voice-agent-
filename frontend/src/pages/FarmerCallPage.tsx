@@ -165,7 +165,10 @@ export const FarmerCallPage: React.FC = () => {
     if (!isActive) return;
 
     if (key === "#") {
-      void submitDigits(digits || "#", { speak: true });
+      if (digits.trim()) {
+        const payload = callState?.state === "QUANTITY_INPUT" ? `${digits}#` : digits;
+        void submitDigits(payload, { speak: true });
+      }
       return;
     }
     if (key === "*") {
@@ -228,7 +231,7 @@ export const FarmerCallPage: React.FC = () => {
         e.preventDefault();
         handleBackspace();
       } else if (e.key === "Enter") {
-        if (isActive && digits) {
+        if ((isIdle && callerMobile.trim()) || (isActive && digits.trim())) {
           e.preventDefault();
           handleSubmitCurrent();
         }

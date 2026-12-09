@@ -49,9 +49,12 @@ def get_stats(
     current_user: User = Depends(require_roles(*ALL_DASHBOARD_ROLES)),
     db: Session = Depends(get_db),
 ):
-    dealer_scope = (
-        current_user.dealer_id if current_user.role.name == "DEALER" else None
-    )
+    if current_user.role.name == "DEALER":
+        if current_user.dealer_id is None:
+            raise ForbiddenError("Dealer account is not assigned to a dealer")
+        dealer_scope = current_user.dealer_id
+    else:
+        dealer_scope = None
     return admin_service.get_dashboard_stats(db, dealer_id=dealer_scope)
 
 
@@ -80,6 +83,9 @@ def create_farmer(
     normalized = normalize_mobile_number(payload.mobile_number)
     if not normalized:
         raise ValidationError("Mobile number must be a valid 10-digit number")
+    status = payload.status.strip().upper()
+    if status not in ("ACTIVE", "INACTIVE"):
+        raise ValidationError("Status must be ACTIVE or INACTIVE")
     farmer = RegistryFarmer(
         farmer_registration_id=payload.farmer_registration_id,
         full_name=payload.full_name,
@@ -87,7 +93,7 @@ def create_farmer(
         village=payload.village,
         mandal=payload.mandal,
         district=payload.district,
-        status=payload.status,
+        status=status,
         registration_date=payload.registration_date,
     )
     db.add(farmer)
@@ -123,6 +129,10 @@ def update_farmer(
             if not normalized:
                 raise ValidationError("Mobile number must be a valid 10-digit number")
             value = normalized
+        elif field == "status" and value is not None:
+            value = value.strip().upper()
+            if value not in ("ACTIVE", "INACTIVE"):
+                raise ValidationError("Status must be ACTIVE or INACTIVE")
         setattr(farmer, field, value)
     db.add(farmer)
     db.commit()
@@ -323,7 +333,9 @@ def list_dealers(
     db: Session = Depends(get_db),
 ):
     stmt = select(Dealer).order_by(Dealer.id.asc())
-    if current_user.role.name == "DEALER" and current_user.dealer_id:
+    if current_user.role.name == "DEALER":
+        if current_user.dealer_id is None:
+            return []
         stmt = stmt.where(Dealer.id == current_user.dealer_id)
     return list(db.scalars(stmt))
 
@@ -336,7 +348,12 @@ def create_dealer(
 ):
     if db.scalar(select(Dealer).where(Dealer.dealer_code == payload.dealer_code)):
         raise ConflictError("Dealer code already exists")
-    dealer = Dealer(**payload.model_dump())
+    normalized_mobile = normalize_mobile_number(payload.mobile_number)
+    if not normalized_mobile:
+        raise ValidationError("Mobile number must be a valid 10-digit number")
+    data = payload.model_dump()
+    data["mobile_number"] = normalized_mobile
+    dealer = Dealer(**data)
     db.add(dealer)
     db.commit()
     db.refresh(dealer)
@@ -354,6 +371,11 @@ def update_dealer(
     if not dealer:
         raise NotFoundError("Dealer not found")
     for field, value in payload.model_dump(exclude_unset=True).items():
+        if field == "mobile_number" and value is not None:
+            normalized_mobile = normalize_mobile_number(value)
+            if not normalized_mobile:
+                raise ValidationError("Mobile number must be a valid 10-digit number")
+            value = normalized_mobile
         setattr(dealer, field, value)
     db.add(dealer)
     db.commit()
@@ -371,7 +393,9 @@ def list_inventory(
         .options(joinedload(DealerInventory.fertilizer))
         .order_by(DealerInventory.dealer_id.asc(), DealerInventory.fertilizer_id.asc())
     )
-    if current_user.role.name == "DEALER" and current_user.dealer_id:
+    if current_user.role.name == "DEALER":
+        if current_user.dealer_id is None:
+            return []
         stmt = stmt.where(DealerInventory.dealer_id == current_user.dealer_id)
     return list(db.scalars(stmt))
 
@@ -431,14 +455,26 @@ def list_bookings(
         )
         .order_by(Booking.booked_at.desc())
     )
-    if current_user.role.name == "DEALER" and current_user.dealer_id:
+    if current_user.role.name == "DEALER":
+        if current_user.dealer_id is None:
+            return []
         stmt = stmt.where(Booking.dealer_id == current_user.dealer_id)
     bookings = list(db.scalars(stmt))
+    notifs_by_booking: dict[int, list[Notification]] = {}
+    if bookings:
+        all_notifs = list(
+            db.scalars(
+                select(Notification)
+                .where(Notification.booking_id.in_([b.id for b in bookings]))
+                .order_by(Notification.id.asc())
+            )
+        )
+        for n in all_notifs:
+            notifs_by_booking.setdefault(n.booking_id, []).append(n)
+
     results: list[BookingRead] = []
     for b in bookings:
-        notifs = list(
-            db.scalars(select(Notification).where(Notification.booking_id == b.id))
-        )
+        notifs = notifs_by_booking.get(b.id, [])
         results.append(
             BookingRead(
                 id=b.id,
@@ -578,8 +614,11 @@ def create_user(
         raise ConflictError("Username already exists")
     if db.scalar(select(User).where(User.email == payload.email)):
         raise ConflictError("Email already exists")
-    if not db.get(Role, payload.role_id):
+    role = db.get(Role, payload.role_id)
+    if not role:
         raise NotFoundError("Role not found")
+    if role.name == "DEALER" and payload.dealer_id is None:
+        raise ValidationError("Dealer role users must be assigned to a dealer")
     if payload.dealer_id is not None and not db.get(Dealer, payload.dealer_id):
         raise NotFoundError("Dealer not found")
     user = User(

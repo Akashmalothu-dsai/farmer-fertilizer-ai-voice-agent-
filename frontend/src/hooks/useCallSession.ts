@@ -69,6 +69,38 @@ export function useCallSession() {
   const [speechEndpointSupported, setSpeechEndpointSupported] = useState(false);
 
   const lastRetryRef = useRef<(() => Promise<void>) | null>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const audioUrlRef = useRef<string | null>(null);
+  const utterRef = useRef<SpeechSynthesisUtterance | null>(null);
+  const ttsKeepAliveRef = useRef<number | null>(null);
+  const speechSeqRef = useRef(0);
+
+  const clearTtsKeepAlive = useCallback(() => {
+    if (ttsKeepAliveRef.current !== null) {
+      window.clearInterval(ttsKeepAliveRef.current);
+      ttsKeepAliveRef.current = null;
+    }
+  }, []);
+
+  const stopPlayback = useCallback(() => {
+    speechSeqRef.current += 1;
+    clearTtsKeepAlive();
+    utterRef.current = null;
+    if (audioRef.current) {
+      audioRef.current.onended = null;
+      audioRef.current.onerror = null;
+      audioRef.current.pause();
+      audioRef.current.currentTime = 0;
+      audioRef.current = null;
+    }
+    if (audioUrlRef.current) {
+      URL.revokeObjectURL(audioUrlRef.current);
+      audioUrlRef.current = null;
+    }
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+    }
+  }, [clearTtsKeepAlive]);
 
   const loadCatalogsAndCheckHealth = useCallback(async () => {
     try {
@@ -110,7 +142,22 @@ export function useCallSession() {
       .catch(() => {
         setSpeechEndpointSupported(false);
       });
-  }, [loadCatalogsAndCheckHealth, loadRecentCalls]);
+
+    let removeVoicesListener: (() => void) | undefined;
+    if ("speechSynthesis" in window) {
+      const loadVoices = () => window.speechSynthesis.getVoices();
+      loadVoices();
+      window.speechSynthesis.addEventListener?.("voiceschanged", loadVoices);
+      removeVoicesListener = () => {
+        window.speechSynthesis.removeEventListener?.("voiceschanged", loadVoices);
+      };
+    }
+
+    return () => {
+      removeVoicesListener?.();
+      stopPlayback();
+    };
+  }, [loadCatalogsAndCheckHealth, loadRecentCalls, stopPlayback]);
 
   useEffect(() => {
     if (!callState) return;
@@ -138,28 +185,123 @@ export function useCallSession() {
     }
   }, [callState?.authenticated_farmer_id, callState?.booking_id]);
 
+  const pickSpeechVoice = useCallback((targetLang: string): SpeechSynthesisVoice | null => {
+    if (!("speechSynthesis" in window)) return null;
+    const voices = window.speechSynthesis.getVoices();
+    if (!voices.length) return null;
+    const normalized = targetLang.toLowerCase();
+    const prefix = normalized.split("-")[0];
+    return (
+      voices.find((v) => v.lang.toLowerCase() === normalized) ||
+      voices.find((v) => v.lang.toLowerCase().startsWith(`${prefix}-`)) ||
+      voices.find((v) => v.lang.toLowerCase().startsWith(prefix)) ||
+      null
+    );
+  }, []);
+
+  const splitSpeechChunks = useCallback((text: string): string[] => {
+    const cleaned = text.replace(/\s+/g, " ").trim();
+    if (!cleaned) return [];
+    const parts = cleaned
+      .split(/(?<=[.?!।])\s+/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+    return parts.length ? parts : [cleaned];
+  }, []);
+
+  const speakBrowserTts = useCallback(
+    (text: string, language?: string) => {
+      if (!("speechSynthesis" in window)) return;
+      const seq = ++speechSeqRef.current;
+      clearTtsKeepAlive();
+      window.speechSynthesis.cancel();
+
+      const langMap: Record<string, string> = {
+        te: "te-IN",
+        hi: "hi-IN",
+        en: "en-IN",
+      };
+      const targetLang = langMap[language || "en"] || "en-IN";
+      const chunks = splitSpeechChunks(text);
+      if (!chunks.length) return;
+
+      const speakNext = (index: number) => {
+        if (seq !== speechSeqRef.current || index >= chunks.length) {
+          clearTtsKeepAlive();
+          utterRef.current = null;
+          return;
+        }
+        const utter = new SpeechSynthesisUtterance(chunks[index]);
+        utter.lang = targetLang;
+        const matchedVoice = pickSpeechVoice(targetLang);
+        if (matchedVoice) {
+          utter.voice = matchedVoice;
+        }
+        utter.rate = language === "te" ? 0.92 : 0.98;
+        utter.pitch = 1.0;
+        utter.onend = () => speakNext(index + 1);
+        utter.onerror = () => {
+          clearTtsKeepAlive();
+          utterRef.current = null;
+        };
+        utterRef.current = utter;
+        window.speechSynthesis.speak(utter);
+      };
+
+      // Keep Chromium speechSynthesis alive across long prompts
+      ttsKeepAliveRef.current = window.setInterval(() => {
+        if ("speechSynthesis" in window && window.speechSynthesis.speaking) {
+          window.speechSynthesis.resume();
+        }
+      }, 4000);
+
+      speakNext(0);
+    },
+    [clearTtsKeepAlive, pickSpeechVoice, splitSpeechChunks]
+  );
+
   const speakPrompt = useCallback(
     (text: string, audioBase64?: string | null, language?: string) => {
+      stopPlayback();
       if (!text) return;
       if (audioBase64) {
-        const audio = new Audio(`data:audio/mpeg;base64,${audioBase64}`);
-        audio.play().catch(() => {});
-        return;
+        try {
+          const binary = atob(audioBase64);
+          const bytes = new Uint8Array(binary.length);
+          for (let i = 0; i < binary.length; i++) {
+            bytes[i] = binary.charCodeAt(i);
+          }
+          const blob = new Blob([bytes], { type: "audio/mpeg" });
+          const url = URL.createObjectURL(blob);
+          audioUrlRef.current = url;
+
+          const audio = new Audio(url);
+          audioRef.current = audio;
+          audio.onended = () => {
+            if (audioUrlRef.current === url) {
+              URL.revokeObjectURL(url);
+              audioUrlRef.current = null;
+            }
+            if (audioRef.current === audio) {
+              audioRef.current = null;
+            }
+          };
+          audio.onerror = () => {
+            stopPlayback();
+            speakBrowserTts(text, language);
+          };
+          audio.play().catch(() => {
+            stopPlayback();
+            speakBrowserTts(text, language);
+          });
+          return;
+        } catch {
+          stopPlayback();
+        }
       }
-      if ("speechSynthesis" in window) {
-        window.speechSynthesis.cancel();
-        const utter = new SpeechSynthesisUtterance(text);
-        const langMap: Record<string, string> = {
-          te: "te-IN",
-          hi: "hi-IN",
-          en: "en-IN",
-        };
-        utter.lang = langMap[language || "en"] || "en-IN";
-        utter.rate = 0.95;
-        window.speechSynthesis.speak(utter);
-      }
+      speakBrowserTts(text, language);
     },
-    []
+    [speakBrowserTts, stopPlayback]
   );
 
   const startCall = useCallback(
@@ -170,6 +312,7 @@ export function useCallSession() {
     }) => {
       const mobile = (options?.mobileOverride ?? callerMobile).trim();
       const exec = async () => {
+        stopPlayback();
         setError(null);
         setLoading(true);
         setDigits("");
@@ -217,37 +360,44 @@ export function useCallSession() {
       };
       return exec();
     },
-    [callerMobile, loadRecentCalls, speakPrompt]
+    [callerMobile, loadRecentCalls, speakPrompt, stopPlayback]
   );
 
-  const endCall = useCallback(async () => {
-    if (!callState) return null;
-    const targetId = callState.id;
-    const exec = async () => {
-      setError(null);
-      setLoading(true);
-      try {
-        const res = await api.post<CallSessionState>(
-          `/demo/calls/${targetId}/end`
-        );
-        setCallState(res);
-        setBackendUnreachable(false);
-        loadRecentCalls();
-        return res;
-      } catch (err: unknown) {
-        const message =
-          err instanceof Error ? err.message : "Failed to end call";
-        setError(message);
-        return null;
-      } finally {
-        setLoading(false);
-      }
-    };
-    lastRetryRef.current = async () => {
-      await exec();
-    };
-    return exec();
-  }, [callState, loadRecentCalls]);
+  const endCall = useCallback(
+    async (options?: { speak?: boolean }) => {
+      if (!callState) return null;
+      const targetId = callState.id;
+      const exec = async () => {
+        stopPlayback();
+        setError(null);
+        setLoading(true);
+        try {
+          const res = await api.post<CallSessionState>(
+            `/demo/calls/${targetId}/end`
+          );
+          setCallState(res);
+          setBackendUnreachable(false);
+          loadRecentCalls();
+          if (options?.speak && res.prompt_text) {
+            speakPrompt(res.prompt_text, res.audio_base64, res.language);
+          }
+          return res;
+        } catch (err: unknown) {
+          const message =
+            err instanceof Error ? err.message : "Failed to end call";
+          setError(message);
+          return null;
+        } finally {
+          setLoading(false);
+        }
+      };
+      lastRetryRef.current = async () => {
+        await exec();
+      };
+      return exec();
+    },
+    [callState, loadRecentCalls, speakPrompt, stopPlayback]
+  );
 
   const submitDigits = useCallback(
     async (inputDigits?: string, options?: { speak?: boolean }) => {
@@ -257,6 +407,7 @@ export function useCallSession() {
       const targetId = callState.id;
 
       const exec = async () => {
+        stopPlayback();
         setError(null);
         setLoading(true);
         try {
@@ -293,9 +444,7 @@ export function useCallSession() {
   );
 
   const resetToIdle = useCallback(() => {
-    if ("speechSynthesis" in window) {
-      window.speechSynthesis.cancel();
-    }
+    stopPlayback();
     setCallState(null);
     setDigits("");
     setError(null);
@@ -303,7 +452,7 @@ export function useCallSession() {
     setDealerInventory([]);
     setLands([]);
     lastRetryRef.current = null;
-  }, []);
+  }, [stopPlayback]);
 
   const retryLastAction = useCallback(async () => {
     if (lastRetryRef.current) {
@@ -333,6 +482,7 @@ export function useCallSession() {
     fertilizers,
     speechEndpointSupported,
     speakPrompt,
+    stopPlayback,
     startCall,
     endCall,
     submitDigits,

@@ -31,8 +31,8 @@ class ExotelClient:
         caller_mobile = payload.get("From") or payload.get("CallFrom") or payload.get("caller_mobile")
         called_number = payload.get("To") or payload.get("CallTo") or payload.get("called_number")
         digits = payload.get("digits") or payload.get("Digits")
-        if isinstance(digits, str):
-            digits = digits.strip('"').strip()
+        if digits is not None:
+            digits = str(digits).strip('"').strip()
         event_type = str(
             payload.get("Status") or payload.get("EventType") or payload.get("event") or "incoming"
         ).lower()

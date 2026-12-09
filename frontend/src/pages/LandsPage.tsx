@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Plus } from "lucide-react";
 import { Button, Card, DataTable, Notice } from "../components/ui";
+import { useAuth } from "../hooks/useAuth";
 import { api } from "../services/api";
 import type { Farmer, LandParcel } from "../types";
 
@@ -8,6 +9,8 @@ const INPUT_CLASS =
   "min-h-[40px] bg-surface border border-line rounded-lg px-3 py-1.5 text-[13px] text-ink";
 
 export const LandsPage: React.FC = () => {
+  const { user } = useAuth();
+  const canManage = user?.role === "SUPER_ADMIN" || user?.role === "DEPARTMENT_ADMIN";
   const [lands, setLands] = useState<LandParcel[]>([]);
   const [farmers, setFarmers] = useState<Farmer[]>([]);
   const [loading, setLoading] = useState(true);
@@ -26,18 +29,6 @@ export const LandsPage: React.FC = () => {
   });
 
   const load = () => {
-<<<<<<< HEAD
-    api.get<LandParcel[]>("/admin/lands").then(setLands).catch((e) => setError(e.message));
-    api.get<Farmer[]>("/admin/farmers").then((fList) => {
-      setFarmers(fList);
-      if (fList[0]) {
-        setForm((prev) => ({
-          ...prev,
-          farmer_id: fList.some((x) => x.id === prev.farmer_id) ? prev.farmer_id : fList[0].id,
-        }));
-      }
-    }).catch(() => {});
-=======
     setLoading(true);
     api
       .get<LandParcel[]>("/admin/lands")
@@ -47,8 +38,18 @@ export const LandsPage: React.FC = () => {
       })
       .catch((e) => setError(e.message))
       .finally(() => setLoading(false));
-    api.get<Farmer[]>("/admin/farmers").then(setFarmers).catch(() => {});
->>>>>>> 1c00bcaf20deb7e8509038cd08b75dad0550f556
+    api
+      .get<Farmer[]>("/admin/farmers")
+      .then((fList) => {
+        setFarmers(fList);
+        if (fList[0]) {
+          setForm((prev) => ({
+            ...prev,
+            farmer_id: fList.some((x) => x.id === prev.farmer_id) ? prev.farmer_id : fList[0].id,
+          }));
+        }
+      })
+      .catch(() => {});
   };
   useEffect(load, []);
 
@@ -91,15 +92,17 @@ export const LandsPage: React.FC = () => {
           <h1 className="font-display text-[22px] font-bold text-ink">Land Parcel Registry</h1>
           <p className="text-[14px] text-ink-2">Survey numbers, acreage, coordinates, and crop history.</p>
         </div>
-        <Button variant="primary" size="md" onClick={() => setShowForm((p) => !p)} className="w-full sm:w-auto">
-          <Plus className="w-4 h-4" aria-hidden="true" />
-          <span>{showForm ? "Close form" : "Add Land Parcel"}</span>
-        </Button>
+        {canManage && (
+          <Button variant="primary" size="md" onClick={() => setShowForm((p) => !p)} className="w-full sm:w-auto">
+            <Plus className="w-4 h-4" aria-hidden="true" />
+            <span>{showForm ? "Close form" : "Add Land Parcel"}</span>
+          </Button>
+        )}
       </div>
 
       {error && <Notice tone="error">{error}</Notice>}
 
-      {showForm && (
+      {canManage && showForm && (
         <Card padding="md">
           <form onSubmit={handleCreate} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             <select value={form.farmer_id} onChange={(e) => setForm({ ...form, farmer_id: Number(e.target.value) })} className={INPUT_CLASS}>

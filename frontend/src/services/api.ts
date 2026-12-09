@@ -16,7 +16,13 @@ function handleUnauthorized(path: string) {
     // ignore storage errors
   }
   window.dispatchEvent(new Event("auth:unauthorized"));
-  if (path !== "/auth/login" && window.location.hash !== "#/admin/login") {
+  const isAdminRoute = window.location.hash.startsWith("#/admin");
+  if (
+    path !== "/auth/login" &&
+    path !== "/auth/me" &&
+    isAdminRoute &&
+    window.location.hash !== "#/admin/login"
+  ) {
     window.location.hash = "#/admin/login";
   }
 }

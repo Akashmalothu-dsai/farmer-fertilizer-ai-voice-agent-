@@ -283,7 +283,7 @@ class BookingService:
             self.notification_service.dispatch_booking_notifications(db, booking_loaded)
         except Exception:
             # NotificationService records FAILED state internally; never fail the committed booking
-            pass
+            db.rollback()
 
         return self.get_booking(db, booking.id)
 

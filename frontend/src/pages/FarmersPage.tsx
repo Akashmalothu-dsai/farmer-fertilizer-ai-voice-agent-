@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { CheckCircle2, Plus, XCircle } from "lucide-react";
 import { Button, Card, DataTable, Notice, StatusPill } from "../components/ui";
+import { useAuth } from "../hooks/useAuth";
 import { api } from "../services/api";
 import type { Farmer } from "../types";
 
@@ -8,6 +9,8 @@ const INPUT_CLASS =
   "min-h-[40px] bg-surface border border-line rounded-lg px-3 py-1.5 text-[13px] text-ink";
 
 export const FarmersPage: React.FC = () => {
+  const { user } = useAuth();
+  const canManage = user?.role === "SUPER_ADMIN" || user?.role === "DEPARTMENT_ADMIN";
   const [farmers, setFarmers] = useState<Farmer[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -58,8 +61,8 @@ export const FarmersPage: React.FC = () => {
         status: f.status === "ACTIVE" ? "INACTIVE" : "ACTIVE",
       });
       load();
-    } catch (err: any) {
-      setError(err.message || "Failed to update farmer status");
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Failed to update farmer status");
     }
   };
 
@@ -83,15 +86,17 @@ export const FarmersPage: React.FC = () => {
           </h1>
           <p className="text-[14px] text-ink-2">Registered farmers, mobile numbers, and active status.</p>
         </div>
-        <Button variant="primary" size="md" onClick={() => setShowForm((p) => !p)} className="w-full sm:w-auto">
-          <Plus className="w-4 h-4" aria-hidden="true" />
-          <span>{showForm ? "Close form" : "Add Farmer"}</span>
-        </Button>
+        {canManage && (
+          <Button variant="primary" size="md" onClick={() => setShowForm((p) => !p)} className="w-full sm:w-auto">
+            <Plus className="w-4 h-4" aria-hidden="true" />
+            <span>{showForm ? "Close form" : "Add Farmer"}</span>
+          </Button>
+        )}
       </div>
 
       {error && <Notice tone="error">{error}</Notice>}
 
-      {showForm && (
+      {canManage && showForm && (
         <Card padding="md">
           <form onSubmit={handleCreate} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             <input placeholder="Reg ID (FR-2026-0008)" value={form.farmer_registration_id} onChange={(e) => setForm({ ...form, farmer_registration_id: e.target.value })} className={INPUT_CLASS} required />
@@ -126,7 +131,7 @@ export const FarmersPage: React.FC = () => {
               <th className="px-4 font-semibold">Mobile</th>
               <th className="px-4 font-semibold">Location</th>
               <th className="px-4 font-semibold">Status</th>
-              <th className="px-4 font-semibold">Action</th>
+              {canManage && <th className="px-4 font-semibold">Action</th>}
             </tr>
           </thead>
           <tbody>
@@ -144,16 +149,18 @@ export const FarmersPage: React.FC = () => {
                     {f.status}
                   </StatusPill>
                 </td>
-                <td className="px-4">
-                  <Button
-                    variant="ghost"
-                    size="md"
-                    onClick={() => void toggleStatus(f)}
-                    className="text-brand min-h-[36px] text-[13px]"
-                  >
-                    Set {f.status === "ACTIVE" ? "Inactive" : "Active"}
-                  </Button>
-                </td>
+                {canManage && (
+                  <td className="px-4">
+                    <Button
+                      variant="ghost"
+                      size="md"
+                      onClick={() => void toggleStatus(f)}
+                      className="text-brand min-h-[36px] text-[13px]"
+                    >
+                      Set {f.status === "ACTIVE" ? "Inactive" : "Active"}
+                    </Button>
+                  </td>
+                )}
               </tr>
             ))}
           </tbody>

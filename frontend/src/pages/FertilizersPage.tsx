@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { CheckCircle2, Plus, XCircle } from "lucide-react";
 import { Button, Card, DataTable, Notice, StatusPill } from "../components/ui";
+import { useAuth } from "../hooks/useAuth";
 import { api } from "../services/api";
 import type { FertilizerProduct } from "../types";
 
@@ -8,6 +9,8 @@ const INPUT_CLASS =
   "min-h-[40px] bg-surface border border-line rounded-lg px-3 py-1.5 text-[13px] text-ink";
 
 export const FertilizersPage: React.FC = () => {
+  const { user } = useAuth();
+  const canManage = user?.role === "SUPER_ADMIN" || user?.role === "DEPARTMENT_ADMIN";
   const [items, setItems] = useState<FertilizerProduct[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -23,7 +26,7 @@ export const FertilizersPage: React.FC = () => {
   const load = () => {
     setLoading(true);
     api
-      .get<FertilizerProduct[]>("/fertilizers")
+      .get<FertilizerProduct[]>("/admin/fertilizers")
       .then((data) => {
         setItems(data);
         setError(null);
@@ -63,15 +66,17 @@ export const FertilizersPage: React.FC = () => {
           <h1 className="font-display text-[22px] font-bold text-ink">Fertilizer Catalogue</h1>
           <p className="text-[14px] text-ink-2">Products and DTMF options available for farmer booking.</p>
         </div>
-        <Button variant="primary" size="md" onClick={() => setShowForm((p) => !p)} className="w-full sm:w-auto">
-          <Plus className="w-4 h-4" aria-hidden="true" />
-          <span>{showForm ? "Close form" : "Add Fertilizer"}</span>
-        </Button>
+        {canManage && (
+          <Button variant="primary" size="md" onClick={() => setShowForm((p) => !p)} className="w-full sm:w-auto">
+            <Plus className="w-4 h-4" aria-hidden="true" />
+            <span>{showForm ? "Close form" : "Add Fertilizer"}</span>
+          </Button>
+        )}
       </div>
 
       {error && <Notice tone="error">{error}</Notice>}
 
-      {showForm && (
+      {canManage && showForm && (
         <Card padding="md">
           <form onSubmit={handleCreate} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
             <input placeholder="Code (NPK)" value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value })} className={INPUT_CLASS} required />

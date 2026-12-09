@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Button, Card, DataTable, Notice } from "../components/ui";
+import { useAuth } from "../hooks/useAuth";
 import { api } from "../services/api";
 import type { Dealer, DealerInventory, FertilizerProduct } from "../types";
 
@@ -7,6 +8,11 @@ const INPUT_CLASS =
   "min-h-[40px] bg-surface border border-line rounded-lg px-3 py-1.5 text-[13px] text-ink";
 
 export const InventoryPage: React.FC = () => {
+  const { user } = useAuth();
+  const canUpdate =
+    user?.role === "SUPER_ADMIN" ||
+    user?.role === "DEPARTMENT_ADMIN" ||
+    user?.role === "DEALER";
   const [inventory, setInventory] = useState<DealerInventory[]>([]);
   const [dealers, setDealers] = useState<Dealer[]>([]);
   const [fertilizers, setFertilizers] = useState<FertilizerProduct[]>([]);
@@ -80,24 +86,26 @@ export const InventoryPage: React.FC = () => {
 
       {error && <Notice tone="error">{error}</Notice>}
 
-      <Card padding="md">
-        <form onSubmit={handleUpdate} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          <select value={form.dealer_id} onChange={(e) => setForm({ ...form, dealer_id: Number(e.target.value) })} className={INPUT_CLASS}>
-            {dealers.map((d) => (
-              <option key={d.id} value={d.id}>{d.shop_name}</option>
-            ))}
-          </select>
-          <select value={form.fertilizer_id} onChange={(e) => setForm({ ...form, fertilizer_id: Number(e.target.value) })} className={INPUT_CLASS}>
-            {fertilizers.map((f) => (
-              <option key={f.id} value={f.id}>{f.name}</option>
-            ))}
-          </select>
-          <input type="number" min="0" placeholder="Total Stock" value={form.total_stock} onChange={(e) => setForm({ ...form, total_stock: e.target.value })} className={INPUT_CLASS} required />
-          <Button type="submit" variant="primary" size="md" className="w-full sm:w-auto">
-            Update Total Stock
-          </Button>
-        </form>
-      </Card>
+      {canUpdate && (
+        <Card padding="md">
+          <form onSubmit={handleUpdate} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <select value={form.dealer_id} onChange={(e) => setForm({ ...form, dealer_id: Number(e.target.value) })} className={INPUT_CLASS}>
+              {dealers.map((d) => (
+                <option key={d.id} value={d.id}>{d.shop_name}</option>
+              ))}
+            </select>
+            <select value={form.fertilizer_id} onChange={(e) => setForm({ ...form, fertilizer_id: Number(e.target.value) })} className={INPUT_CLASS}>
+              {fertilizers.map((f) => (
+                <option key={f.id} value={f.id}>{f.name}</option>
+              ))}
+            </select>
+            <input type="number" min="0" placeholder="Total Stock" value={form.total_stock} onChange={(e) => setForm({ ...form, total_stock: e.target.value })} className={INPUT_CLASS} required />
+            <Button type="submit" variant="primary" size="md" className="w-full sm:w-auto">
+              Update Total Stock
+            </Button>
+          </form>
+        </Card>
+      )}
 
       <Card padding="sm">
         <input
