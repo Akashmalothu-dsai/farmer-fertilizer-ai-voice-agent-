@@ -20,9 +20,7 @@
 
 ## Live Prototype
 
-> **Deployment Status:** Active development — cloud deployment is currently in progress.
->
-> **Live Demo URL:** `[LIVE_PROTOTYPE_URL_PLACEHOLDER]` *(To be updated upon deployment)*
+> **Live Demo:** [Launch Live App](https://farmer-fertilizer-ai-voice-agent.vercel.app/)
 
 ---
 
@@ -270,8 +268,8 @@ In accordance with hackathon transparency standards, we distinguish between **AI
 ## Project Documentation & Security Notes
 
 ### Implementation Status Summary
-- **Implemented:** Telephone keypad & voice-guided booking workflow, OTP verification flow, crop/acreage eligibility rules, dealer assignment and inventory locking, admin operations portal, PostgreSQL/Alembic persistence, and ElevenLabs Live/Mock speech integration.
-- **Optional / In Progress:** Live PSTN carrier routing via Exotel webhooks and public cloud hosting deployment (tracked under the Live Prototype placeholder above).
+- **Implemented:** Telephone keypad & voice-guided booking workflow, OTP verification flow, crop/acreage eligibility rules, dealer assignment and inventory locking, admin operations portal, PostgreSQL/Alembic persistence, ElevenLabs Live/Mock speech integration, and [Live Vercel Deployment](https://farmer-fertilizer-ai-voice-agent.vercel.app/).
+- **Optional / In Progress:** Live PSTN carrier routing via Exotel webhooks.
 
 ### Security & Operational Notes
 - **Secrets Management:** Never commit `.env` files, `ELEVENLABS_API_KEY`, database passwords, or `SECRET_KEY` values to version control.
