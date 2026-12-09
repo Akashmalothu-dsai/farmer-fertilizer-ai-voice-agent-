@@ -2,7 +2,23 @@ const API_BASE =
   import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1";
 
 function getToken(): string | null {
-  return localStorage.getItem("auth_token");
+  try {
+    return localStorage.getItem("auth_token");
+  } catch {
+    return null;
+  }
+}
+
+function handleUnauthorized(path: string) {
+  try {
+    localStorage.removeItem("auth_token");
+  } catch {
+    // ignore storage errors
+  }
+  window.dispatchEvent(new Event("auth:unauthorized"));
+  if (path !== "/auth/login" && window.location.hash !== "#/admin/login") {
+    window.location.hash = "#/admin/login";
+  }
 }
 
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
@@ -19,6 +35,10 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
     ...options,
     headers,
   });
+
+  if (res.status === 401) {
+    handleUnauthorized(path);
+  }
 
   if (!res.ok) {
     let message = `HTTP ${res.status}`;

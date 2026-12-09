@@ -1,103 +1,196 @@
 import React, { useEffect, useState } from "react";
+import { AlertCircle, CheckCircle2, XCircle } from "lucide-react";
+import { Card, DataTable, Notice, StatusPill } from "../components/ui";
 import { api } from "../services/api";
-import type { DashboardStats } from "../types";
+import type { Booking, DashboardStats } from "../types";
 
 export const OverviewPage: React.FC = () => {
   const [stats, setStats] = useState<DashboardStats | null>(null);
+  const [recentBookings, setRecentBookings] = useState<Booking[]>([]);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    api.get<DashboardStats>("/admin/stats").then(setStats).catch((e) => setError(e.message));
+    Promise.all([
+      api.get<DashboardStats>("/admin/stats"),
+      api.get<Booking[]>("/admin/bookings").catch(() => [] as Booking[]),
+    ])
+      .then(([statsData, bookingsData]) => {
+        setStats(statsData);
+        setRecentBookings(bookingsData.slice(0, 6));
+      })
+      .catch((e) => setError(e.message));
   }, []);
 
-  if (error) return <div className="p-4 bg-red-50 text-red-700 rounded-xl">{error}</div>;
-  if (!stats) return <div className="text-sm text-slate-500">Loading dashboard metrics...</div>;
+  if (error) return <Notice tone="error">{error}</Notice>;
+  if (!stats) {
+    return (
+      <div className="space-y-4">
+        <div className="grid gap-4" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))" }}>
+          {Array.from({ length: 5 }).map((_, i) => (
+            <Card key={i} padding="md">
+              <div className="h-4 w-28 rounded bg-surface-2 mb-2" />
+              <div className="h-8 w-16 rounded bg-surface-2" />
+            </Card>
+          ))}
+        </div>
+      </div>
+    );
+  }
 
-  const cards = [
-    { label: "Total Farmers", value: stats.total_farmers, sub: `${stats.active_farmers} active` },
-    { label: "Total Bookings", value: stats.total_bookings, sub: `${stats.confirmed_bookings} confirmed` },
-    { label: "Total Bags Booked", value: stats.total_bags_booked, sub: "Confirmed bags" },
-    { label: "Available Stock", value: stats.total_available_stock, sub: "Across active dealers" },
-    { label: "Failed Bookings", value: stats.failed_bookings, sub: `${stats.cancelled_bookings} cancelled` },
-    { label: "Pending Notifications", value: stats.pending_notifications, sub: "SMS queue / failed" },
+  const kpis = [
+    {
+      label: "Confirmed Bookings",
+      value: stats.confirmed_bookings,
+      sub: `${stats.total_bookings} total (${stats.failed_bookings} failed)`,
+    },
+    {
+      label: "Bags Booked",
+      value: stats.total_bags_booked,
+      sub: `${stats.cancelled_bookings} cancelled`,
+    },
+    {
+      label: "Available Stock",
+      value: stats.total_available_stock,
+      sub: "Across active dealers",
+    },
+    {
+      label: "Pending SMS",
+      value: stats.pending_notifications,
+      sub: "SMS queue / failed",
+    },
+    {
+      label: "Active Farmers",
+      value: stats.active_farmers,
+      sub: `${stats.total_farmers} registered`,
+    },
   ];
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 className="text-2xl font-bold text-slate-900">Operations Overview</h2>
-          <p className="text-sm text-slate-600">
-            Timezone: <b>{stats.integration_modes.timezone}</b> • Environment:{" "}
-            <b>{stats.integration_modes.app_env}</b>
+          <h1 className="font-display text-[22px] font-bold text-ink">Operations Overview</h1>
+          <p className="text-[14px] text-ink-2">
+            Timezone: <strong className="text-ink">{stats.integration_modes.timezone}</strong> |{" "}
+            Environment: <strong className="text-ink">{stats.integration_modes.app_env}</strong>
           </p>
-        </div>
-        <div className="flex flex-wrap gap-2 text-xs">
-          {Object.entries(stats.integration_modes)
-            .filter(([k]) => k.endsWith("_mode"))
-            .map(([k, v]) => (
-              <span
-                key={k}
-                className={`px-3 py-1 rounded-full font-semibold ${
-                  v === "mock"
-                    ? "bg-amber-100 text-amber-900"
-                    : "bg-emerald-100 text-emerald-900"
-                }`}
-              >
-                {k.replace("_mode", "").toUpperCase()}: {String(v).toUpperCase()}
-              </span>
-            ))}
         </div>
       </div>
 
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
-        {cards.map((c) => (
-          <div key={c.label} className="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
-            <div className="text-xs font-medium text-slate-500">{c.label}</div>
-            <div className="text-2xl font-bold text-slate-900 mt-1">{c.value}</div>
-            <div className="text-[11px] text-slate-500 mt-0.5">{c.sub}</div>
-          </div>
+      {/* KPI Grid */}
+      <div
+        className="grid gap-4"
+        style={{ gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))" }}
+      >
+        {kpis.map((c) => (
+          <Card key={c.label} padding="md">
+            <div className="text-[13px] font-semibold text-ink-2">{c.label}</div>
+            <div className="font-mono text-[26px] font-semibold text-ink mt-1 tabular-nums">
+              {c.value}
+            </div>
+            <div className="text-[13px] text-ink-2 mt-0.5">{c.sub}</div>
+          </Card>
         ))}
       </div>
 
-      <div className="bg-white border border-slate-200 rounded-xl p-5">
-        <h3 className="text-base font-bold text-slate-900 mb-3">Dealer-wise Workload & Stock</h3>
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm text-left">
-            <thead>
-              <tr className="border-b border-slate-200 text-xs uppercase text-slate-500">
-                <th className="py-2 pr-4">Code</th>
-                <th className="py-2 pr-4">Shop Name</th>
-                <th className="py-2 pr-4">District</th>
-                <th className="py-2 pr-4">Confirmed Bookings</th>
-                <th className="py-2 pr-4">Bags Booked</th>
-                <th className="py-2 pr-4">Available Stock</th>
-                <th className="py-2">Status</th>
+      {/* Dealer Workload & Stock */}
+      <div className="space-y-2.5">
+        <h2 className="font-display text-[17px] font-bold text-ink">
+          Dealer Workload & Stock
+        </h2>
+        <DataTable isEmpty={stats.dealer_workload.length === 0} emptyMessage="No dealer records yet.">
+          <table className="w-full text-[13px] text-left border-collapse">
+            <thead className="sticky top-0 bg-surface-2 border-b border-line text-ink-2">
+              <tr className="h-11">
+                <th className="px-4 font-semibold">Code</th>
+                <th className="px-4 font-semibold">Shop Name</th>
+                <th className="px-4 font-semibold">District</th>
+                <th className="px-4 font-semibold">Confirmed Bookings</th>
+                <th className="px-4 font-semibold">Bags Booked</th>
+                <th className="px-4 font-semibold">Available Stock</th>
+                <th className="px-4 font-semibold">Status</th>
               </tr>
             </thead>
             <tbody>
               {stats.dealer_workload.map((d) => (
-                <tr key={d.dealer_id} className="border-b border-slate-100">
-                  <td className="py-2.5 pr-4 font-mono text-xs">{d.dealer_code}</td>
-                  <td className="py-2.5 pr-4 font-semibold">{d.shop_name}</td>
-                  <td className="py-2.5 pr-4">{d.district}</td>
-                  <td className="py-2.5 pr-4">{d.confirmed_bookings}</td>
-                  <td className="py-2.5 pr-4">{d.bags_booked}</td>
-                  <td className="py-2.5 pr-4 font-semibold text-emerald-700">{d.available_stock}</td>
-                  <td className="py-2.5">
-                    <span
-                      className={`px-2 py-0.5 rounded-full text-xs font-semibold ${
-                        d.is_active ? "bg-emerald-100 text-emerald-800" : "bg-slate-200 text-slate-600"
-                      }`}
+                <tr key={d.dealer_id} className="h-11 border-b border-line">
+                  <td className="px-4 font-mono">{d.dealer_code}</td>
+                  <td className="px-4 font-semibold text-ink">{d.shop_name}</td>
+                  <td className="px-4 text-ink-2">{d.district}</td>
+                  <td className="px-4 font-mono">{d.confirmed_bookings}</td>
+                  <td className="px-4 font-mono">{d.bags_booked}</td>
+                  <td className="px-4 font-mono font-semibold text-brand">{d.available_stock}</td>
+                  <td className="px-4">
+                    <StatusPill
+                      tone={d.is_active ? "brand" : "neutral"}
+                      icon={
+                        d.is_active ? (
+                          <CheckCircle2 className="w-3.5 h-3.5" />
+                        ) : (
+                          <XCircle className="w-3.5 h-3.5" />
+                        )
+                      }
                     >
-                      {d.is_active ? "ACTIVE" : "INACTIVE"}
-                    </span>
+                      {d.is_active ? "Active" : "Inactive"}
+                    </StatusPill>
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
-        </div>
+        </DataTable>
+      </div>
+
+      {/* Recent Bookings */}
+      <div className="space-y-2.5">
+        <h2 className="font-display text-[17px] font-bold text-ink">Recent Bookings</h2>
+        <DataTable isEmpty={recentBookings.length === 0} emptyMessage="No bookings recorded yet.">
+          <table className="w-full text-[13px] text-left border-collapse">
+            <thead className="sticky top-0 bg-surface-2 border-b border-line text-ink-2">
+              <tr className="h-11">
+                <th className="px-4 font-semibold">Reference</th>
+                <th className="px-4 font-semibold">Farmer</th>
+                <th className="px-4 font-semibold">Fertilizer</th>
+                <th className="px-4 font-semibold">Bags</th>
+                <th className="px-4 font-semibold">Dealer</th>
+                <th className="px-4 font-semibold">Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {recentBookings.map((b) => (
+                <tr key={b.id} className="h-11 border-b border-line">
+                  <td className="px-4 font-mono font-semibold">{b.booking_reference}</td>
+                  <td className="px-4 text-ink">{b.farmer_name || `#${b.farmer_id}`}</td>
+                  <td className="px-4">{b.fertilizer_name || b.fertilizer_id}</td>
+                  <td className="px-4 font-mono font-semibold">{b.quantity_bags}</td>
+                  <td className="px-4 text-ink-2">{b.dealer_name || b.dealer_id}</td>
+                  <td className="px-4">
+                    <StatusPill
+                      tone={
+                        b.status === "CONFIRMED"
+                          ? "brand"
+                          : b.status === "CANCELLED"
+                          ? "neutral"
+                          : "danger"
+                      }
+                      icon={
+                        b.status === "CONFIRMED" ? (
+                          <CheckCircle2 className="w-3.5 h-3.5" />
+                        ) : b.status === "CANCELLED" ? (
+                          <XCircle className="w-3.5 h-3.5" />
+                        ) : (
+                          <AlertCircle className="w-3.5 h-3.5" />
+                        )
+                      }
+                    >
+                      {b.status}
+                    </StatusPill>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </DataTable>
       </div>
     </div>
   );

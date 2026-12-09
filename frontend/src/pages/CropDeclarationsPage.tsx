@@ -1,55 +1,87 @@
 import React, { useEffect, useState } from "react";
+import { Card, DataTable, Notice } from "../components/ui";
 import { api } from "../services/api";
 import type { CropDeclaration } from "../types";
 
 export const CropDeclarationsPage: React.FC = () => {
   const [items, setItems] = useState<CropDeclaration[]>([]);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [search, setSearch] = useState("");
 
   useEffect(() => {
-    api.get<CropDeclaration[]>("/admin/crop-declarations").then(setItems).catch((e) => setError(e.message));
+    api
+      .get<CropDeclaration[]>("/admin/crop-declarations")
+      .then((d) => {
+        setItems(d);
+        setError(null);
+      })
+      .catch((e) => setError(e.message))
+      .finally(() => setLoading(false));
   }, []);
 
+  const filtered = items.filter((d) => {
+    const q = search.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      String(d.farmer_id).includes(q) ||
+      String(d.land_parcel_id).includes(q) ||
+      (d.crop?.name_en || "").toLowerCase().includes(q) ||
+      (d.season?.code || "").toLowerCase().includes(q)
+    );
+  });
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <div>
-        <h2 className="text-2xl font-bold text-slate-900">Seasonal Crop Declarations</h2>
-        <p className="text-sm text-slate-600">
+        <h1 className="font-display text-[22px] font-bold text-ink">
+          Seasonal Crop Declarations
+        </h1>
+        <p className="text-[14px] text-ink-2">
           Collected once per land parcel per season, remembered on repeat calls, with full correction history preserved.
         </p>
       </div>
-      {error && <div className="p-3 bg-red-50 text-red-700 rounded-lg text-sm">{error}</div>}
+      {error && <Notice tone="error">{error}</Notice>}
 
-      <div className="bg-white border border-slate-200 rounded-xl overflow-x-auto">
-        <table className="w-full text-sm text-left">
-          <thead className="bg-slate-50 border-b border-slate-200 text-xs uppercase text-slate-500">
-            <tr>
-              <th className="p-3">Farmer ID</th>
-              <th className="p-3">Land ID</th>
-              <th className="p-3">Season</th>
-              <th className="p-3">Current Crop</th>
-              <th className="p-3">Source</th>
-              <th className="p-3">Version</th>
-              <th className="p-3">History Trail</th>
+      <Card padding="sm">
+        <input
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Filter by crop, season, farmer ID, or land ID..."
+          className="w-full min-h-[40px] bg-surface border border-line rounded-lg px-3 text-[13px] text-ink"
+        />
+      </Card>
+
+      <DataTable loading={loading} isEmpty={filtered.length === 0} emptyMessage="No crop declarations recorded yet.">
+        <table className="w-full text-[13px] text-left border-collapse">
+          <thead className="sticky top-0 bg-surface-2 border-b border-line text-ink-2">
+            <tr className="h-11">
+              <th className="px-4 font-semibold">Farmer ID</th>
+              <th className="px-4 font-semibold">Land ID</th>
+              <th className="px-4 font-semibold">Season</th>
+              <th className="px-4 font-semibold">Current Crop</th>
+              <th className="px-4 font-semibold">Source</th>
+              <th className="px-4 font-semibold">Version</th>
+              <th className="px-4 font-semibold">History Trail</th>
             </tr>
           </thead>
           <tbody>
-            {items.map((d) => (
-              <tr key={d.id} className="border-b border-slate-100">
-                <td className="p-3">#{d.farmer_id}</td>
-                <td className="p-3">#{d.land_parcel_id}</td>
-                <td className="p-3 font-mono text-xs">{d.season?.code || d.season_id}</td>
-                <td className="p-3 font-semibold text-emerald-700">{d.crop?.name_en || d.crop_id}</td>
-                <td className="p-3 text-xs font-mono">{d.source}</td>
-                <td className="p-3">v{d.version}</td>
-                <td className="p-3 text-xs text-slate-600">
-                  {d.history.map((h) => `v${h.version}:${h.action}(${h.crop?.code || ""})`).join(" → ")}
+            {filtered.map((d) => (
+              <tr key={d.id} className="h-11 border-b border-line">
+                <td className="px-4 font-mono">#{d.farmer_id}</td>
+                <td className="px-4 font-mono">#{d.land_parcel_id}</td>
+                <td className="px-4 font-mono">{d.season?.code || d.season_id}</td>
+                <td className="px-4 font-semibold text-brand">{d.crop?.name_en || d.crop_id}</td>
+                <td className="px-4 font-mono">{d.source}</td>
+                <td className="px-4 font-mono">v{d.version}</td>
+                <td className="px-4 text-ink-2">
+                  {d.history.map((h) => `v${h.version}:${h.action}(${h.crop?.code || ""})`).join(" -> ")}
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
-      </div>
+      </DataTable>
     </div>
   );
 };
