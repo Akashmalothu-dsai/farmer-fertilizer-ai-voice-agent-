@@ -1,0 +1,107 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 470" width="1200" height="470" role="img" aria-label="Farmer Fertilizer Telephone Booking Workflow">
+  <!-- Background -->
+  <rect width="1200" height="470" rx="16" fill="#F9FAF6"/>
+  <rect x="1" y="1" width="1198" height="468" rx="15" fill="none" stroke="#D5DEC8" stroke-width="2"/>
+
+  <!-- Header -->
+  <text x="48" y="48" font-family="Liberation Sans, DejaVu Sans, Arial, sans-serif" font-size="22" font-weight="800" fill="#143225">
+    End-to-End Farmer Fertilizer Booking Journey
+  </text>
+  <text x="48" y="72" font-family="Liberation Sans, DejaVu Sans, Arial, sans-serif" font-size="14" fill="#4A6153">
+    Six-stage automated telephone workflow combining DTMF keypad inputs, voice prompts, and rule-based quota validation
+  </text>
+  <line x1="48" y1="90" x2="1152" y2="90" stroke="#DCE5D0" stroke-width="1.5"/>
+
+  <!-- ROW 1: Steps 1 -> 2 -> 3 -->
+  <!-- Step 1 -->
+  <g transform="translate(48, 114)">
+    <rect x="0" y="0" width="336" height="142" rx="12" fill="#FFFFFF" stroke="#C5D4B2" stroke-width="1.5"/>
+    <rect x="0" y="0" width="336" height="8" rx="4" fill="#1B4332"/>
+    <circle cx="32" cy="38" r="16" fill="#1B4332"/>
+    <text x="32" y="43" text-anchor="middle" font-family="Liberation Sans, DejaVu Sans, Arial, sans-serif" font-size="13" font-weight="700" fill="#F9FAF6">1</text>
+    <text x="60" y="43" font-family="Liberation Sans, DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="700" fill="#143225">Call Initiation &amp; OTP Auth</text>
+    <text x="20" y="74" font-family="Liberation Sans, DejaVu Sans, Arial, sans-serif" font-size="13" fill="#3D5245">Farmer dials the booking interface or uses</text>
+    <text x="20" y="94" font-family="Liberation Sans, DejaVu Sans, Arial, sans-serif" font-size="13" fill="#3D5245">the web keypad simulator and verifies identity</text>
+    <text x="20" y="114" font-family="Liberation Sans, DejaVu Sans, Arial, sans-serif" font-size="13" fill="#3D5245">via one-time password (OTP) entry.</text>
+  </g>
+
+  <!-- Arrow 1 -> 2 -->
+  <path d="M 392 185 L 424 185" stroke="#5C8A3C" stroke-width="2.5" stroke-linecap="round"/>
+  <polygon points="424,179 434,185 424,191" fill="#5C8A3C"/>
+
+  <!-- Step 2 -->
+  <g transform="translate(436, 114)">
+    <rect x="0" y="0" width="336" height="142" rx="12" fill="#FFFFFF" stroke="#C5D4B2" stroke-width="1.5"/>
+    <rect x="0" y="0" width="336" height="8" rx="4" fill="#5C8A3C"/>
+    <circle cx="32" cy="38" r="16" fill="#5C8A3C"/>
+    <text x="32" y="43" text-anchor="middle" font-family="Liberation Sans, DejaVu Sans, Arial, sans-serif" font-size="13" font-weight="700" fill="#F9FAF6">2</text>
+    <text x="60" y="43" font-family="Liberation Sans, DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="700" fill="#143225">Land &amp; Crop Declaration</text>
+    <text x="20" y="74" font-family="Liberation Sans, DejaVu Sans, Arial, sans-serif" font-size="13" fill="#3D5245">Guided ElevenLabs voice prompts walk the</text>
+    <text x="20" y="94" font-family="Liberation Sans, DejaVu Sans, Arial, sans-serif" font-size="13" fill="#3D5245">farmer through selecting active crop type,</text>
+    <text x="20" y="114" font-family="Liberation Sans, DejaVu Sans, Arial, sans-serif" font-size="13" fill="#3D5245">season, and cultivated acreage via DTMF.</text>
+  </g>
+
+  <!-- Arrow 2 -> 3 -->
+  <path d="M 780 185 L 812 185" stroke="#5C8A3C" stroke-width="2.5" stroke-linecap="round"/>
+  <polygon points="812,179 822,185 812,191" fill="#5C8A3C"/>
+
+  <!-- Step 3 -->
+  <g transform="translate(824, 114)">
+    <rect x="0" y="0" width="328" height="142" rx="12" fill="#FFFFFF" stroke="#C5D4B2" stroke-width="1.5"/>
+    <rect x="0" y="0" width="328" height="8" rx="4" fill="#1B4332"/>
+    <circle cx="32" cy="38" r="16" fill="#1B4332"/>
+    <text x="32" y="43" text-anchor="middle" font-family="Liberation Sans, DejaVu Sans, Arial, sans-serif" font-size="13" font-weight="700" fill="#F9FAF6">3</text>
+    <text x="60" y="43" font-family="Liberation Sans, DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="700" fill="#143225">Fertilizer Eligibility Check</text>
+    <text x="20" y="74" font-family="Liberation Sans, DejaVu Sans, Arial, sans-serif" font-size="13" fill="#3D5245">Domain rules compute maximum permissible</text>
+    <text x="20" y="94" font-family="Liberation Sans, DejaVu Sans, Arial, sans-serif" font-size="13" fill="#3D5245">bags (Urea, DAP, NPK) based on declared</text>
+    <text x="20" y="114" font-family="Liberation Sans, DejaVu Sans, Arial, sans-serif" font-size="13" fill="#3D5245">acreage and prior seasonal bookings.</text>
+  </g>
+
+  <!-- Connector from Step 3 down to Step 4 -->
+  <path d="M 988 262 L 988 278 L 216 278 L 216 290" fill="none" stroke="#8FB36E" stroke-width="2" stroke-dasharray="6,4"/>
+  <polygon points="210,288 216,298 222,288" fill="#5C8A3C"/>
+
+  <!-- ROW 2: Steps 4 -> 5 -> 6 -->
+  <!-- Step 4 -->
+  <g transform="translate(48, 300)">
+    <rect x="0" y="0" width="336" height="142" rx="12" fill="#FFFFFF" stroke="#C5D4B2" stroke-width="1.5"/>
+    <rect x="0" y="0" width="336" height="8" rx="4" fill="#5C8A3C"/>
+    <circle cx="32" cy="38" r="16" fill="#5C8A3C"/>
+    <text x="32" y="43" text-anchor="middle" font-family="Liberation Sans, DejaVu Sans, Arial, sans-serif" font-size="13" font-weight="700" fill="#F9FAF6">4</text>
+    <text x="60" y="43" font-family="Liberation Sans, DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="700" fill="#143225">Quantity Selection</text>
+    <text x="20" y="74" font-family="Liberation Sans, DejaVu Sans, Arial, sans-serif" font-size="13" fill="#3D5245">Farmer selects fertilizer type and bag count</text>
+    <text x="20" y="94" font-family="Liberation Sans, DejaVu Sans, Arial, sans-serif" font-size="13" fill="#3D5245">within the approved entitlement cap, with</text>
+    <text x="20" y="114" font-family="Liberation Sans, DejaVu Sans, Arial, sans-serif" font-size="13" fill="#3D5245">real-time voice readback of selections.</text>
+  </g>
+
+  <!-- Arrow 4 -> 5 -->
+  <path d="M 392 371 L 424 371" stroke="#5C8A3C" stroke-width="2.5" stroke-linecap="round"/>
+  <polygon points="424,365 434,371 424,377" fill="#5C8A3C"/>
+
+  <!-- Step 5 -->
+  <g transform="translate(436, 300)">
+    <rect x="0" y="0" width="336" height="142" rx="12" fill="#FFFFFF" stroke="#C5D4B2" stroke-width="1.5"/>
+    <rect x="0" y="0" width="336" height="8" rx="4" fill="#1B4332"/>
+    <circle cx="32" cy="38" r="16" fill="#1B4332"/>
+    <text x="32" y="43" text-anchor="middle" font-family="Liberation Sans, DejaVu Sans, Arial, sans-serif" font-size="13" font-weight="700" fill="#F9FAF6">5</text>
+    <text x="60" y="43" font-family="Liberation Sans, DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="700" fill="#143225">Dealer Assignment &amp; Stock Lock</text>
+    <text x="20" y="74" font-family="Liberation Sans, DejaVu Sans, Arial, sans-serif" font-size="13" fill="#3D5245">System matches the farmer with an active</text>
+    <text x="20" y="94" font-family="Liberation Sans, DejaVu Sans, Arial, sans-serif" font-size="13" fill="#3D5245">regional dealer holding available stock and</text>
+    <text x="20" y="114" font-family="Liberation Sans, DejaVu Sans, Arial, sans-serif" font-size="13" fill="#3D5245">reserves inventory against double-booking.</text>
+  </g>
+
+  <!-- Arrow 5 -> 6 -->
+  <path d="M 780 371 L 812 371" stroke="#5C8A3C" stroke-width="2.5" stroke-linecap="round"/>
+  <polygon points="812,365 822,371 812,377" fill="#5C8A3C"/>
+
+  <!-- Step 6 -->
+  <g transform="translate(824, 300)">
+    <rect x="0" y="0" width="328" height="142" rx="12" fill="#1B4332"/>
+    <circle cx="32" cy="38" r="16" fill="#8FB36E"/>
+    <text x="32" y="43" text-anchor="middle" font-family="Liberation Sans, DejaVu Sans, Arial, sans-serif" font-size="13" font-weight="800" fill="#143225">6</text>
+    <text x="60" y="43" font-family="Liberation Sans, DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="700" fill="#F9FAF6">Booking Confirmation</text>
+    <text x="20" y="74" font-family="Liberation Sans, DejaVu Sans, Arial, sans-serif" font-size="13" fill="#DCE8D4">Generates a unique booking reference ID,</text>
+    <text x="20" y="94" font-family="Liberation Sans, DejaVu Sans, Arial, sans-serif" font-size="13" fill="#DCE8D4">speaks dealer pickup instructions aloud, and</text>
+    <text x="20" y="114" font-family="Liberation Sans, DejaVu Sans, Arial, sans-serif" font-size="13" fill="#DCE8D4">logs the order in the admin dashboard.</text>
+  </g>
+</svg>

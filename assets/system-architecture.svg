@@ -1,0 +1,159 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 540" width="1200" height="540" role="img" aria-label="System Architecture Diagram">
+  <!-- Background -->
+  <rect width="1200" height="540" rx="16" fill="#F9FAF6"/>
+  <rect x="1" y="1" width="1198" height="538" rx="15" fill="none" stroke="#D5DEC8" stroke-width="2"/>
+
+  <!-- Header -->
+  <text x="48" y="48" font-family="Liberation Sans, DejaVu Sans, Arial, sans-serif" font-size="22" font-weight="800" fill="#143225">
+    System Architecture &amp; Service Topology
+  </text>
+  <text x="48" y="72" font-family="Liberation Sans, DejaVu Sans, Arial, sans-serif" font-size="14" fill="#4A6153">
+    Modular FastAPI architecture decoupled across client interfaces, telephony/voice adapters, domain services, and PostgreSQL
+  </text>
+  <line x1="48" y1="90" x2="1152" y2="90" stroke="#DCE5D0" stroke-width="1.5"/>
+
+  <!-- Column Headers -->
+  <text x="175" y="118" text-anchor="middle" font-family="Liberation Sans, DejaVu Sans, Arial, sans-serif" font-size="12" font-weight="700" fill="#5C8A3C" letter-spacing="1">CLIENT &amp; TELEPHONY</text>
+  <text x="515" y="118" text-anchor="middle" font-family="Liberation Sans, DejaVu Sans, Arial, sans-serif" font-size="12" font-weight="700" fill="#5C8A3C" letter-spacing="1">API &amp; DOMAIN LAYER</text>
+  <text x="935" y="118" text-anchor="middle" font-family="Liberation Sans, DejaVu Sans, Arial, sans-serif" font-size="12" font-weight="700" fill="#5C8A3C" letter-spacing="1">EXTERNAL AI &amp; DATA</text>
+
+  <!-- COLUMN 1: Client & Telephony Interfaces -->
+  <!-- Telephone Interface -->
+  <g transform="translate(48, 136)">
+    <rect x="0" y="0" width="254" height="112" rx="12" fill="#FFFFFF" stroke="#1B4332" stroke-width="2"/>
+    <rect x="0" y="0" width="254" height="32" rx="10" fill="#1B4332"/>
+    <rect x="0" y="20" width="254" height="12" fill="#1B4332"/>
+    <text x="127" y="21" text-anchor="middle" font-family="Liberation Sans, DejaVu Sans, Arial, sans-serif" font-size="13" font-weight="700" fill="#F9FAF6">Farmer Telephone Interface</text>
+    <text x="16" y="54" font-family="Liberation Sans, DejaVu Sans, Arial, sans-serif" font-size="12" fill="#3D5245">• Web Keypad &amp; Call Simulator</text>
+    <text x="16" y="74" font-family="Liberation Sans, DejaVu Sans, Arial, sans-serif" font-size="12" fill="#3D5245">• DTMF Digit Input &amp; Audio Playback</text>
+    <text x="16" y="94" font-family="Liberation Sans, DejaVu Sans, Arial, sans-serif" font-size="12" fill="#3D5245">• Live Call Transcript &amp; State View</text>
+  </g>
+
+  <!-- Exotel Gateway -->
+  <g transform="translate(48, 270)">
+    <rect x="0" y="0" width="254" height="106" rx="12" fill="#FFFFFF" stroke="#8FB36E" stroke-width="1.5"/>
+    <rect x="0" y="0" width="254" height="30" rx="10" fill="#E8F0E2"/>
+    <rect x="0" y="18" width="254" height="12" fill="#E8F0E2"/>
+    <text x="127" y="20" text-anchor="middle" font-family="Liberation Sans, DejaVu Sans, Arial, sans-serif" font-size="13" font-weight="700" fill="#1B4332">Exotel Telephony Adapter</text>
+    <text x="16" y="50" font-family="Liberation Sans, DejaVu Sans, Arial, sans-serif" font-size="12" fill="#3D5245">• PSTN Voice Webhook Ingress</text>
+    <text x="16" y="70" font-family="Liberation Sans, DejaVu Sans, Arial, sans-serif" font-size="12" fill="#3D5245">• DTMF Event Normalization</text>
+    <text x="16" y="90" font-family="Liberation Sans, DejaVu Sans, Arial, sans-serif" font-size="11" font-weight="600" fill="#5C8A3C">Mode: Optional Live PSTN / Local Sim</text>
+  </g>
+
+  <!-- Admin Portal -->
+  <g transform="translate(48, 398)">
+    <rect x="0" y="0" width="254" height="106" rx="12" fill="#FFFFFF" stroke="#C5D4B2" stroke-width="1.5"/>
+    <rect x="0" y="0" width="254" height="30" rx="10" fill="#23533E"/>
+    <rect x="0" y="18" width="254" height="12" fill="#23533E"/>
+    <text x="127" y="20" text-anchor="middle" font-family="Liberation Sans, DejaVu Sans, Arial, sans-serif" font-size="13" font-weight="700" fill="#F9FAF6">Admin &amp; Operations Frontend</text>
+    <text x="16" y="50" font-family="Liberation Sans, DejaVu Sans, Arial, sans-serif" font-size="12" fill="#3D5245">• Dealer &amp; Stock Management</text>
+    <text x="16" y="70" font-family="Liberation Sans, DejaVu Sans, Arial, sans-serif" font-size="12" fill="#3D5245">• Booking Audit &amp; Fulfillment</text>
+    <text x="16" y="90" font-family="Liberation Sans, DejaVu Sans, Arial, sans-serif" font-size="12" fill="#3D5245">• Farmer Registry &amp; Quota Rules</text>
+  </g>
+
+  <!-- Arrows Col 1 -> Col 2 -->
+  <path d="M 302 192 L 354 192" stroke="#1B4332" stroke-width="2"/>
+  <polygon points="354,187 362,192 354,197" fill="#1B4332"/>
+
+  <path d="M 302 323 L 354 323" stroke="#5C8A3C" stroke-width="2"/>
+  <polygon points="354,318 362,323 354,328" fill="#5C8A3C"/>
+
+  <path d="M 302 451 L 354 451" stroke="#1B4332" stroke-width="2"/>
+  <polygon points="354,446 362,451 354,456" fill="#1B4332"/>
+
+  <!-- COLUMN 2: FastAPI Backend & Domain Services -->
+  <g transform="translate(364, 136)">
+    <rect x="0" y="0" width="320" height="368" rx="14" fill="#FFFFFF" stroke="#1B4332" stroke-width="2"/>
+    <rect x="0" y="0" width="320" height="40" rx="12" fill="#1B4332"/>
+    <rect x="0" y="24" width="320" height="16" fill="#1B4332"/>
+    <text x="160" y="25" text-anchor="middle" font-family="Liberation Sans, DejaVu Sans, Arial, sans-serif" font-size="15" font-weight="700" fill="#F9FAF6">FastAPI Application Core</text>
+
+    <!-- API Routers Box -->
+    <rect x="16" y="54" width="288" height="72" rx="8" fill="#F3F7EE" stroke="#C5D4B2" stroke-width="1"/>
+    <text x="30" y="75" font-family="Liberation Sans, DejaVu Sans, Arial, sans-serif" font-size="13" font-weight="700" fill="#143225">REST &amp; Webhook API Layer</text>
+    <text x="30" y="95" font-family="Liberation Sans, DejaVu Sans, Arial, sans-serif" font-size="12" fill="#3D5245">IVR Session Endpoints • Admin CRUD APIs</text>
+    <text x="30" y="113" font-family="Liberation Sans, DejaVu Sans, Arial, sans-serif" font-size="12" fill="#3D5245">OTP Verification • Pydantic Schema Validation</text>
+
+    <!-- Domain Services Header -->
+    <text x="16" y="148" font-family="Liberation Sans, DejaVu Sans, Arial, sans-serif" font-size="12" font-weight="700" fill="#1B4332" letter-spacing="0.5">DOMAIN SERVICES</text>
+
+    <!-- Service 1 -->
+    <rect x="16" y="158" width="138" height="60" rx="8" fill="#FFFFFF" stroke="#8FB36E" stroke-width="1.2"/>
+    <text x="85" y="182" text-anchor="middle" font-family="Liberation Sans, DejaVu Sans, Arial, sans-serif" font-size="12" font-weight="700" fill="#143225">IVR State Machine</text>
+    <text x="85" y="200" text-anchor="middle" font-family="Liberation Sans, DejaVu Sans, Arial, sans-serif" font-size="11" fill="#4A6153">Menu &amp; DTMF Flow</text>
+
+    <!-- Service 2 -->
+    <rect x="166" y="158" width="138" height="60" rx="8" fill="#FFFFFF" stroke="#8FB36E" stroke-width="1.2"/>
+    <text x="235" y="182" text-anchor="middle" font-family="Liberation Sans, DejaVu Sans, Arial, sans-serif" font-size="12" font-weight="700" fill="#143225">Eligibility Engine</text>
+    <text x="235" y="200" text-anchor="middle" font-family="Liberation Sans, DejaVu Sans, Arial, sans-serif" font-size="11" fill="#4A6153">Crop &amp; Acreage Caps</text>
+
+    <!-- Service 3 -->
+    <rect x="16" y="228" width="138" height="60" rx="8" fill="#FFFFFF" stroke="#8FB36E" stroke-width="1.2"/>
+    <text x="85" y="252" text-anchor="middle" font-family="Liberation Sans, DejaVu Sans, Arial, sans-serif" font-size="12" font-weight="700" fill="#143225">Dealer Allocator</text>
+    <text x="85" y="270" text-anchor="middle" font-family="Liberation Sans, DejaVu Sans, Arial, sans-serif" font-size="11" fill="#4A6153">Stock &amp; Region Match</text>
+
+    <!-- Service 4 -->
+    <rect x="166" y="228" width="138" height="60" rx="8" fill="#FFFFFF" stroke="#8FB36E" stroke-width="1.2"/>
+    <text x="235" y="252" text-anchor="middle" font-family="Liberation Sans, DejaVu Sans, Arial, sans-serif" font-size="12" font-weight="700" fill="#143225">Auth &amp; OTP Service</text>
+    <text x="235" y="270" text-anchor="middle" font-family="Liberation Sans, DejaVu Sans, Arial, sans-serif" font-size="11" fill="#4A6153">Farmer &amp; Admin Tokens</text>
+
+    <!-- ORM / Repository Layer -->
+    <rect x="16" y="300" width="288" height="52" rx="8" fill="#E8F0E2" stroke="#95B87A" stroke-width="1"/>
+    <text x="160" y="322" text-anchor="middle" font-family="Liberation Sans, DejaVu Sans, Arial, sans-serif" font-size="12" font-weight="700" fill="#1B4332">SQLAlchemy ORM &amp; Alembic Migrations</text>
+    <text x="160" y="340" text-anchor="middle" font-family="Liberation Sans, DejaVu Sans, Arial, sans-serif" font-size="11" fill="#3D5245">Transactional Stock Locking &amp; Audit Persistence</text>
+  </g>
+
+  <!-- Arrows Col 2 -> Col 3 -->
+  <path d="M 684 220 L 748 220" stroke="#1B4332" stroke-width="2"/>
+  <polygon points="748,215 756,220 748,225" fill="#1B4332"/>
+  <path d="M 756 236 L 692 236" stroke="#5C8A3C" stroke-width="2" stroke-dasharray="4,3"/>
+  <polygon points="692,231 684,236 692,241" fill="#5C8A3C"/>
+
+  <path d="M 684 410 L 748 410" stroke="#1B4332" stroke-width="2"/>
+  <polygon points="748,405 756,410 748,415" fill="#1B4332"/>
+  <path d="M 756 426 L 692 426" stroke="#5C8A3C" stroke-width="2" stroke-dasharray="4,3"/>
+  <polygon points="692,421 684,426 692,431" fill="#5C8A3C"/>
+
+  <!-- COLUMN 3: ElevenLabs & PostgreSQL -->
+  <!-- ElevenLabs Voice Engine -->
+  <g transform="translate(758, 136)">
+    <rect x="0" y="0" width="394" height="168" rx="12" fill="#FFFFFF" stroke="#5C8A3C" stroke-width="2"/>
+    <rect x="0" y="0" width="394" height="36" rx="10" fill="#5C8A3C"/>
+    <rect x="0" y="22" width="394" height="14" fill="#5C8A3C"/>
+    <text x="197" y="23" text-anchor="middle" font-family="Liberation Sans, DejaVu Sans, Arial, sans-serif" font-size="14" font-weight="700" fill="#F9FAF6">ElevenLabs Voice Synthesis Layer</text>
+
+    <text x="20" y="60" font-family="Liberation Sans, DejaVu Sans, Arial, sans-serif" font-size="13" font-weight="700" fill="#143225">Dual-Mode Speech Provider</text>
+    <text x="20" y="82" font-family="Liberation Sans, DejaVu Sans, Arial, sans-serif" font-size="12" fill="#3D5245">• Live Mode: Real-time neural TTS generation via ElevenLabs API</text>
+    <text x="20" y="102" font-family="Liberation Sans, DejaVu Sans, Arial, sans-serif" font-size="12" fill="#3D5245">• Mock / Fallback Mode: Deterministic local/browser audio prompts</text>
+    <text x="20" y="122" font-family="Liberation Sans, DejaVu Sans, Arial, sans-serif" font-size="12" fill="#3D5245">  when API credentials are absent or offline testing is active</text>
+
+    <rect x="20" y="134" width="354" height="22" rx="5" fill="#F3F7EE"/>
+    <text x="197" y="149" text-anchor="middle" font-family="monospace" font-size="11" font-weight="700" fill="#1B4332">ELEVENLABS_API_KEY  •  Configurable Voice ID</text>
+  </g>
+
+  <!-- PostgreSQL Database -->
+  <g transform="translate(758, 326)">
+    <rect x="0" y="0" width="394" height="178" rx="12" fill="#FFFFFF" stroke="#1B4332" stroke-width="2"/>
+    <rect x="0" y="0" width="394" height="36" rx="10" fill="#1B4332"/>
+    <rect x="0" y="22" width="394" height="14" fill="#1B4332"/>
+    <text x="197" y="23" text-anchor="middle" font-family="Liberation Sans, DejaVu Sans, Arial, sans-serif" font-size="14" font-weight="700" fill="#F9FAF6">PostgreSQL Relational Database</text>
+
+    <g transform="translate(20, 52)">
+      <rect x="0" y="0" width="170" height="48" rx="6" fill="#F3F7EE" stroke="#C5D4B2" stroke-width="1"/>
+      <text x="85" y="20" text-anchor="middle" font-family="Liberation Sans, DejaVu Sans, Arial, sans-serif" font-size="12" font-weight="700" fill="#143225">Farmers &amp; Land Records</text>
+      <text x="85" y="37" text-anchor="middle" font-family="Liberation Sans, DejaVu Sans, Arial, sans-serif" font-size="11" fill="#4A6153">Phone, OTP, Crops, Acreage</text>
+
+      <rect x="184" y="0" width="170" height="48" rx="6" fill="#F3F7EE" stroke="#C5D4B2" stroke-width="1"/>
+      <text x="269" y="20" text-anchor="middle" font-family="Liberation Sans, DejaVu Sans, Arial, sans-serif" font-size="12" font-weight="700" fill="#143225">Dealers &amp; Inventory</text>
+      <text x="269" y="37" text-anchor="middle" font-family="Liberation Sans, DejaVu Sans, Arial, sans-serif" font-size="11" fill="#4A6153">Locations, Stock Bags, Caps</text>
+
+      <rect x="0" y="60" width="170" height="48" rx="6" fill="#F3F7EE" stroke="#C5D4B2" stroke-width="1"/>
+      <text x="85" y="80" text-anchor="middle" font-family="Liberation Sans, DejaVu Sans, Arial, sans-serif" font-size="12" font-weight="700" fill="#143225">Bookings &amp; Allocations</text>
+      <text x="85" y="97" text-anchor="middle" font-family="Liberation Sans, DejaVu Sans, Arial, sans-serif" font-size="11" fill="#4A6153">Refs, Status, Timestamps</text>
+
+      <rect x="184" y="60" width="170" height="48" rx="6" fill="#F3F7EE" stroke="#C5D4B2" stroke-width="1"/>
+      <text x="269" y="80" text-anchor="middle" font-family="Liberation Sans, DejaVu Sans, Arial, sans-serif" font-size="12" font-weight="700" fill="#143225">Call &amp; Audit Logs</text>
+      <text x="269" y="97" text-anchor="middle" font-family="Liberation Sans, DejaVu Sans, Arial, sans-serif" font-size="11" fill="#4A6153">Session Steps &amp; Admin Events</text>
+    </g>
+  </g>
+</svg>

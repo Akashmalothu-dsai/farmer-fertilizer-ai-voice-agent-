@@ -1,0 +1,149 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 400" width="1200" height="400" role="img" aria-label="AI-Powered Farmer Fertilizer Telephone Booking System by Team ByteForce">
+  <defs>
+    <pattern id="fieldGrid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#E5EBDD" stroke-width="1"/>
+    </pattern>
+  </defs>
+
+  <!-- Cream / Off-white Background -->
+  <rect width="1200" height="400" rx="16" fill="#F9FAF6"/>
+  <rect width="1200" height="400" rx="16" fill="url(#fieldGrid)"/>
+  <rect x="1" y="1" width="1198" height="398" rx="15" fill="none" stroke="#D5DEC8" stroke-width="2"/>
+
+  <!-- Subtle Agricultural Hill & Furrow Silhouettes -->
+  <path d="M 0 320 Q 320 270 680 330 T 1200 300 L 1200 400 L 0 400 Z" fill="#EDF2E6"/>
+  <path d="M 0 355 Q 420 315 820 360 T 1200 340 L 1200 400 L 0 400 Z" fill="#E1EAD6"/>
+  <path d="M 80 375 Q 380 345 720 380" fill="none" stroke="#C5D4B2" stroke-width="2" stroke-linecap="round"/>
+  <path d="M 140 390 Q 450 365 860 392" fill="none" stroke="#C5D4B2" stroke-width="2" stroke-linecap="round"/>
+
+  <!-- Left Accent Bar -->
+  <rect x="56" y="54" width="6" height="292" rx="3" fill="#1B4332"/>
+
+  <!-- Hackathon & Team Badge -->
+  <rect x="84" y="54" width="390" height="32" rx="6" fill="#E8F0E2" stroke="#95B87A" stroke-width="1"/>
+  <text x="100" y="75" font-family="Liberation Sans, DejaVu Sans, Arial, sans-serif" font-size="13" font-weight="700" fill="#1B4332" letter-spacing="0.6">
+    TEAM BYTEFORCE  •  VYUH 11.0 HACK FOR GOOD
+  </text>
+
+  <!-- Project Title -->
+  <text x="84" y="138" font-family="Liberation Sans, DejaVu Sans, Arial, sans-serif" font-size="38" font-weight="800" fill="#143225" letter-spacing="-0.5">
+    AI-Powered Farmer Fertilizer
+  </text>
+  <text x="84" y="186" font-family="Liberation Sans, DejaVu Sans, Arial, sans-serif" font-size="38" font-weight="800" fill="#1B4332" letter-spacing="-0.5">
+    Telephone Booking System
+  </text>
+
+  <!-- Subtitle -->
+  <text x="84" y="230" font-family="Liberation Sans, DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="400" fill="#3D5245">
+    Voice-assisted IVR &amp; keypad fertilizer reservation, crop eligibility verification,
+  </text>
+  <text x="84" y="255" font-family="Liberation Sans, DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="400" fill="#3D5245">
+    and dealer inventory allocation built for accessible rural agriculture.
+  </text>
+
+  <!-- Feature Pills -->
+  <g transform="translate(84, 286)">
+    <rect x="0" y="0" width="136" height="32" rx="16" fill="#1B4332"/>
+    <text x="68" y="21" text-anchor="middle" font-family="Liberation Sans, DejaVu Sans, Arial, sans-serif" font-size="13" font-weight="600" fill="#F9FAF6">Keypad + Voice IVR</text>
+
+    <rect x="148" y="0" width="144" height="32" rx="16" fill="#FFFFFF" stroke="#8FB36E" stroke-width="1.5"/>
+    <text x="220" y="21" text-anchor="middle" font-family="Liberation Sans, DejaVu Sans, Arial, sans-serif" font-size="13" font-weight="600" fill="#1B4332">ElevenLabs Audio</text>
+
+    <rect x="304" y="0" width="152" height="32" rx="16" fill="#FFFFFF" stroke="#8FB36E" stroke-width="1.5"/>
+    <text x="380" y="21" text-anchor="middle" font-family="Liberation Sans, DejaVu Sans, Arial, sans-serif" font-size="13" font-weight="600" fill="#1B4332">Quota &amp; Stock Sync</text>
+  </g>
+
+  <!-- Right Illustration: Feature Phone / Keypad + Agri Motif -->
+  <g transform="translate(820, 46)">
+    <!-- Outer Card Frame -->
+    <rect x="0" y="0" width="320" height="308" rx="16" fill="#FFFFFF" stroke="#D5DEC8" stroke-width="1.5"/>
+
+    <!-- Botanical Leaf Accent (Top Right) -->
+    <g transform="translate(232, 24)">
+      <path d="M 32 48 C 32 20, 56 8, 66 8 C 66 28, 54 48, 32 48 Z" fill="#8FB36E"/>
+      <path d="M 32 48 C 12 44, 4 26, 4 16 C 20 16, 32 30, 32 48 Z" fill="#1B4332"/>
+      <path d="M 32 48 L 32 62" stroke="#1B4332" stroke-width="2.5" stroke-linecap="round"/>
+    </g>
+
+    <!-- Telephone Handset / Keypad Device -->
+    <g transform="translate(36, 26)">
+      <!-- Phone Body -->
+      <rect x="0" y="0" width="154" height="256" rx="20" fill="#1B4332"/>
+      <rect x="8" y="8" width="138" height="240" rx="14" fill="#23533E"/>
+
+      <!-- Speaker Slot -->
+      <rect x="57" y="18" width="40" height="5" rx="2.5" fill="#8FB36E"/>
+
+      <!-- Phone Screen -->
+      <rect x="20" y="34" width="114" height="68" rx="8" fill="#F9FAF6"/>
+      <text x="30" y="54" font-family="monospace" font-size="11" font-weight="700" fill="#1B4332">CALL ACTIVE • 01:24</text>
+      <text x="30" y="72" font-family="Liberation Sans, DejaVu Sans, Arial, sans-serif" font-size="11" font-weight="600" fill="#3D5245">Press 1: Urea (2 Bags)</text>
+      <text x="30" y="88" font-family="Liberation Sans, DejaVu Sans, Arial, sans-serif" font-size="11" font-weight="600" fill="#5C8A3C">Press 2: DAP  (1 Bag)</text>
+
+      <!-- Call / End Keys -->
+      <rect x="20" y="112" width="48" height="18" rx="5" fill="#8FB36E"/>
+      <rect x="86" y="112" width="48" height="18" rx="5" fill="#D96B52"/>
+
+      <!-- 3x4 DTMF Keypad Grid -->
+      <g fill="#F9FAF6" font-family="Liberation Sans, DejaVu Sans, Arial, sans-serif" font-size="12" font-weight="700" text-anchor="middle">
+        <!-- Row 1 -->
+        <rect x="20" y="138" width="32" height="20" rx="4" fill="#143225"/>
+        <text x="36" y="152">1</text>
+        <rect x="61" y="138" width="32" height="20" rx="4" fill="#8FB36E"/>
+        <text x="77" y="152" fill="#143225">2</text>
+        <rect x="102" y="138" width="32" height="20" rx="4" fill="#143225"/>
+        <text x="118" y="152">3</text>
+
+        <!-- Row 2 -->
+        <rect x="20" y="164" width="32" height="20" rx="4" fill="#143225"/>
+        <text x="36" y="178">4</text>
+        <rect x="61" y="164" width="32" height="20" rx="4" fill="#143225"/>
+        <text x="77" y="178">5</text>
+        <rect x="102" y="164" width="32" height="20" rx="4" fill="#143225"/>
+        <text x="118" y="178">6</text>
+
+        <!-- Row 3 -->
+        <rect x="20" y="190" width="32" height="20" rx="4" fill="#143225"/>
+        <text x="36" y="204">7</text>
+        <rect x="61" y="190" width="32" height="20" rx="4" fill="#143225"/>
+        <text x="77" y="204">8</text>
+        <rect x="102" y="190" width="32" height="20" rx="4" fill="#143225"/>
+        <text x="118" y="204">9</text>
+
+        <!-- Row 4 -->
+        <rect x="20" y="216" width="32" height="20" rx="4" fill="#143225"/>
+        <text x="36" y="230">*</text>
+        <rect x="61" y="216" width="32" height="20" rx="4" fill="#143225"/>
+        <text x="77" y="230">0</text>
+        <rect x="102" y="216" width="32" height="20" rx="4" fill="#143225"/>
+        <text x="118" y="230">#</text>
+      </g>
+    </g>
+
+    <!-- Voice Waveform & Status Cards on Right Side of Device -->
+    <g transform="translate(206, 108)">
+      <rect x="0" y="0" width="96" height="58" rx="8" fill="#F3F7EE" stroke="#C5D4B2" stroke-width="1"/>
+      <text x="48" y="18" text-anchor="middle" font-family="Liberation Sans, DejaVu Sans, Arial, sans-serif" font-size="10" font-weight="700" fill="#1B4332">VOICE PROMPT</text>
+      <!-- Waveform Bars -->
+      <rect x="18" y="32" width="4" height="12" rx="2" fill="#8FB36E"/>
+      <rect x="26" y="26" width="4" height="24" rx="2" fill="#1B4332"/>
+      <rect x="34" y="29" width="4" height="18" rx="2" fill="#5C8A3C"/>
+      <rect x="42" y="24" width="4" height="28" rx="2" fill="#1B4332"/>
+      <rect x="50" y="28" width="4" height="20" rx="2" fill="#8FB36E"/>
+      <rect x="58" y="25" width="4" height="26" rx="2" fill="#1B4332"/>
+      <rect x="66" y="30" width="4" height="16" rx="2" fill="#5C8A3C"/>
+      <rect x="74" y="33" width="4" height="10" rx="2" fill="#8FB36E"/>
+    </g>
+
+    <g transform="translate(206, 178)">
+      <rect x="0" y="0" width="96" height="58" rx="8" fill="#1B4332"/>
+      <text x="48" y="22" text-anchor="middle" font-family="Liberation Sans, DejaVu Sans, Arial, sans-serif" font-size="10" font-weight="700" fill="#A9CC88">BOOKING ID</text>
+      <text x="48" y="42" text-anchor="middle" font-family="monospace" font-size="12" font-weight="700" fill="#F9FAF6">#BF-4082</text>
+    </g>
+
+    <g transform="translate(206, 248)">
+      <rect x="0" y="0" width="96" height="34" rx="8" fill="#E8F0E2" stroke="#8FB36E" stroke-width="1"/>
+      <text x="48" y="21" text-anchor="middle" font-family="Liberation Sans, DejaVu Sans, Arial, sans-serif" font-size="11" font-weight="700" fill="#1B4332">STOCK LOCKED</text>
+    </g>
+  </g>
+</svg>
