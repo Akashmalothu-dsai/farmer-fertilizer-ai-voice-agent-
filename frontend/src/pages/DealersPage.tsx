@@ -41,8 +41,13 @@ export const DealersPage: React.FC = () => {
   };
 
   const toggleActive = async (d: Dealer) => {
-    await api.put(`/admin/dealers/${d.id}`, { is_active: !d.is_active });
-    load();
+    setError(null);
+    try {
+      await api.put(`/admin/dealers/${d.id}`, { is_active: !d.is_active });
+      load();
+    } catch (err: any) {
+      setError(err.message || "Failed to update dealer status");
+    }
   };
 
   return (
@@ -60,6 +65,7 @@ export const DealersPage: React.FC = () => {
         <input placeholder="District" value={form.district} onChange={(e) => setForm({ ...form, district: e.target.value })} className="border rounded-lg px-3 py-2 text-sm" required />
         <input type="number" step="0.0001" placeholder="Lat" value={form.latitude} onChange={(e) => setForm({ ...form, latitude: e.target.value })} className="border rounded-lg px-3 py-2 text-sm" required />
         <input type="number" step="0.0001" placeholder="Lon" value={form.longitude} onChange={(e) => setForm({ ...form, longitude: e.target.value })} className="border rounded-lg px-3 py-2 text-sm" required />
+        <input type="number" step="1" min="1" placeholder="Radius (km)" value={form.service_radius_km} onChange={(e) => setForm({ ...form, service_radius_km: e.target.value })} className="border rounded-lg px-3 py-2 text-sm" required />
         <button type="submit" className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-semibold text-sm px-4 py-2">
           Add Dealer
         </button>

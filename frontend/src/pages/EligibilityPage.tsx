@@ -20,13 +20,29 @@ export const EligibilityPage: React.FC = () => {
 
   const load = () => {
     api.get<EligibilityPolicy[]>("/admin/eligibility-policies").then(setPolicies).catch((e) => setError(e.message));
-    api.get<CropCatalog[]>("/crops").then(setCrops).catch(() => {});
+    api.get<CropCatalog[]>("/crops").then((cList) => {
+      setCrops(cList);
+      if (cList[0]) {
+        setForm((prev) => ({
+          ...prev,
+          crop_id: cList.some((x) => x.id === prev.crop_id) ? prev.crop_id : cList[0].id,
+        }));
+      }
+    }).catch(() => {});
     api.get<Season[]>("/seasons").then((s) => {
       setSeasons(s);
       const cur = s.find((x) => x.is_current);
       if (cur) setForm((prev) => ({ ...prev, season_id: cur.id }));
     }).catch(() => {});
-    api.get<FertilizerProduct[]>("/fertilizers").then(setFertilizers).catch(() => {});
+    api.get<FertilizerProduct[]>("/fertilizers").then((fList) => {
+      setFertilizers(fList);
+      if (fList[0]) {
+        setForm((prev) => ({
+          ...prev,
+          fertilizer_id: fList.some((x) => x.id === prev.fertilizer_id) ? prev.fertilizer_id : fList[0].id,
+        }));
+      }
+    }).catch(() => {});
   };
   useEffect(load, []);
 
@@ -51,7 +67,7 @@ export const EligibilityPage: React.FC = () => {
   return (
     <div className="space-y-6">
       <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 text-sm text-amber-900">
-        <b>Illustrative Demonstration Rules:</b> Configured per-acre fertilizer allowances below are synthetic hackathon defaults. All calculations are executed exclusively in the FastAPI backend (`FertilizerEligibilityService`) — never by the LLM or voice layer.
+        <b>Illustrative Demonstration Rules:</b> Configured per-acre fertilizer allowances below are synthetic hackathon defaults. All calculations are executed exclusively in the FastAPI backend (<code>FertilizerEligibilityService</code>) — never by the LLM or voice layer.
       </div>
 
       <h2 className="text-2xl font-bold text-slate-900">Fertilizer Eligibility Policies</h2>
@@ -69,6 +85,7 @@ export const EligibilityPage: React.FC = () => {
           {fertilizers.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
         </select>
         <input type="number" step="0.5" placeholder="Bags / acre" value={form.bags_per_acre} onChange={(e) => setForm({ ...form, bags_per_acre: e.target.value })} className="border rounded-lg px-3 py-2 text-sm" required />
+        <input type="number" min="1" placeholder="Max / parcel" value={form.max_bags_per_parcel} onChange={(e) => setForm({ ...form, max_bags_per_parcel: e.target.value })} className="border rounded-lg px-3 py-2 text-sm" />
         <button type="submit" className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-semibold text-sm px-4 py-2">
           Add Policy
         </button>

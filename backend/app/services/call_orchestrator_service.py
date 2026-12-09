@@ -73,9 +73,19 @@ class CallOrchestratorService:
         session.transcript_json = transcript
 
     def _build_response(
-        self, session: CallSession, prompt_text: str, dev_otp_hint: Optional[str] = None
+        self,
+        session: CallSession,
+        prompt_text: str,
+        dev_otp_hint: Optional[str] = None,
+        synthesize_audio: bool = True,
     ) -> CallSessionStateResponse:
-        voice = self.voice_client.synthesize_speech(prompt_text, session.language)
+        if synthesize_audio:
+            voice = self.voice_client.synthesize_speech(prompt_text, session.language)
+            voice_mode = voice.mode
+            audio_base64 = voice.audio_base64
+        else:
+            voice_mode = "mock"
+            audio_base64 = None
         return CallSessionStateResponse(
             id=session.id,
             call_sid=session.call_sid,
@@ -85,8 +95,8 @@ class CallOrchestratorService:
             state=session.state,
             status=session.status,
             prompt_text=prompt_text,
-            voice_mode=voice.mode,
-            audio_base64=voice.audio_base64,
+            voice_mode=voice_mode,
+            audio_base64=audio_base64,
             otp_verified=session.otp_verified,
             otp_attempts=session.otp_attempts,
             dev_otp_hint=dev_otp_hint or (session.context_json or {}).get("dev_otp_hint"),
@@ -136,7 +146,9 @@ class CallOrchestratorService:
         db.refresh(session)
         return self._build_response(session, prompt)
 
-    def get_call_state(self, db: Session, call_id: int) -> CallSessionStateResponse:
+    def get_call_state(
+        self, db: Session, call_id: int, synthesize_audio: bool = True
+    ) -> CallSessionStateResponse:
         session = db.get(CallSession, call_id)
         if not session:
             raise NotFoundError("Call session not found", error_code="CALL_SESSION_NOT_FOUND")
@@ -144,7 +156,7 @@ class CallOrchestratorService:
             (t["text"] for t in reversed(session.transcript_json or []) if t["speaker"] == "AGENT"),
             "",
         )
-        return self._build_response(session, last_agent)
+        return self._build_response(session, last_agent, synthesize_audio=synthesize_audio)
 
     def get_call_by_sid(self, db: Session, call_sid: str) -> Optional[CallSession]:
         return db.scalar(select(CallSession).where(CallSession.call_sid == call_sid))
@@ -647,6 +659,7 @@ class CallOrchestratorService:
         if digits != "1":
             return self.voice_client.get_prompt("book_confirm_prompt", session.language)
 
+        saved_transcript = list(session.transcript_json or [])
         try:
             booking = self.booking_service.create_booking(
                 db,
@@ -661,6 +674,7 @@ class CallOrchestratorService:
                 ),
             )
         except AppException as exc:
+            session.transcript_json = saved_transcript
             session.state = "CALL_ENDED"
             session.status = "FAILED"
             session.ended_at = datetime.now(timezone.utc)

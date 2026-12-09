@@ -3,12 +3,12 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, joinedload
 
 from app.api.dependencies import get_current_user, require_roles
-from app.core.exceptions import ConflictError, NotFoundError
+from app.core.exceptions import ConflictError, ForbiddenError, NotFoundError, ValidationError
 from app.core.security import get_password_hash
 from app.database.session import get_db
 from app.models.admin import AuditLog, Role, User
 from app.models.bookings import Booking, CallSession, Notification, NotificationOutbox
-from app.models.crops import CropCatalog, CropDeclaration, CropDeclarationHistory
+from app.models.crops import CropCatalog, CropDeclaration, CropDeclarationHistory, Season
 from app.models.fertilizer import (
     Dealer,
     DealerInventory,
@@ -77,7 +77,9 @@ def create_farmer(
     )
     if existing:
         raise ConflictError("Farmer registration ID already exists")
-    normalized = normalize_mobile_number(payload.mobile_number) or payload.mobile_number
+    normalized = normalize_mobile_number(payload.mobile_number)
+    if not normalized:
+        raise ValidationError("Mobile number must be a valid 10-digit number")
     farmer = RegistryFarmer(
         farmer_registration_id=payload.farmer_registration_id,
         full_name=payload.full_name,
@@ -116,8 +118,11 @@ def update_farmer(
     if not farmer:
         raise NotFoundError("Farmer not found")
     for field, value in payload.model_dump(exclude_unset=True).items():
-        if field == "mobile_number" and value:
-            value = normalize_mobile_number(value) or value
+        if field == "mobile_number" and value is not None:
+            normalized = normalize_mobile_number(value)
+            if not normalized:
+                raise ValidationError("Mobile number must be a valid 10-digit number")
+            value = normalized
         setattr(farmer, field, value)
     db.add(farmer)
     db.commit()
@@ -149,6 +154,14 @@ def create_land(
     farmer = db.get(RegistryFarmer, payload.farmer_id)
     if not farmer:
         raise NotFoundError("Farmer not found")
+    dup_land = db.scalar(
+        select(RegistryLandParcel).where(
+            RegistryLandParcel.farmer_id == payload.farmer_id,
+            RegistryLandParcel.survey_number == payload.survey_number,
+        )
+    )
+    if dup_land:
+        raise ConflictError("Survey number already exists for this farmer")
     land = RegistryLandParcel(**payload.model_dump())
     db.add(land)
     db.commit()
@@ -199,6 +212,10 @@ def create_crop(
     _: User = Depends(require_roles("SUPER_ADMIN", "DEPARTMENT_ADMIN")),
     db: Session = Depends(get_db),
 ):
+    if db.scalar(select(CropCatalog).where(CropCatalog.code == payload.code)):
+        raise ConflictError("Crop code already exists")
+    if db.scalar(select(CropCatalog).where(CropCatalog.dtmf_option == payload.dtmf_option)):
+        raise ConflictError("Crop DTMF option is already assigned")
     crop = CropCatalog(**payload.model_dump())
     db.add(crop)
     db.commit()
@@ -223,6 +240,10 @@ def create_fertilizer(
     _: User = Depends(require_roles("SUPER_ADMIN", "DEPARTMENT_ADMIN")),
     db: Session = Depends(get_db),
 ):
+    if db.scalar(select(FertilizerProduct).where(FertilizerProduct.code == payload.code)):
+        raise ConflictError("Fertilizer code already exists")
+    if db.scalar(select(FertilizerProduct).where(FertilizerProduct.dtmf_option == payload.dtmf_option)):
+        raise ConflictError("Fertilizer DTMF option is already assigned")
     product = FertilizerProduct(**payload.model_dump())
     db.add(product)
     db.commit()
@@ -272,6 +293,22 @@ def create_eligibility_policy(
     _: User = Depends(require_roles("SUPER_ADMIN", "DEPARTMENT_ADMIN")),
     db: Session = Depends(get_db),
 ):
+    if not db.get(CropCatalog, payload.crop_id):
+        raise NotFoundError("Crop not found")
+    if not db.get(Season, payload.season_id):
+        raise NotFoundError("Season not found")
+    if not db.get(FertilizerProduct, payload.fertilizer_id):
+        raise NotFoundError("Fertilizer product not found")
+    dup_policy = db.scalar(
+        select(EligibilityPolicy).where(
+            EligibilityPolicy.crop_id == payload.crop_id,
+            EligibilityPolicy.season_id == payload.season_id,
+            EligibilityPolicy.fertilizer_id == payload.fertilizer_id,
+            EligibilityPolicy.policy_version == payload.policy_version,
+        )
+    )
+    if dup_policy:
+        raise ConflictError("Eligibility policy with this version already exists for the selected crop, season, and fertilizer")
     policy = EligibilityPolicy(**payload.model_dump(), is_illustrative=True)
     db.add(policy)
     db.commit()
@@ -297,6 +334,8 @@ def create_dealer(
     _: User = Depends(require_roles("SUPER_ADMIN", "DEPARTMENT_ADMIN")),
     db: Session = Depends(get_db),
 ):
+    if db.scalar(select(Dealer).where(Dealer.dealer_code == payload.dealer_code)):
+        raise ConflictError("Dealer code already exists")
     dealer = Dealer(**payload.model_dump())
     db.add(dealer)
     db.commit()
@@ -344,7 +383,11 @@ def upsert_inventory(
     db: Session = Depends(get_db),
 ):
     if current_user.role.name == "DEALER" and current_user.dealer_id != payload.dealer_id:
-        raise ConflictError("Dealers may only update their own inventory")
+        raise ForbiddenError("Dealers may only update their own inventory")
+    if not db.get(Dealer, payload.dealer_id):
+        raise NotFoundError("Dealer not found")
+    if not db.get(FertilizerProduct, payload.fertilizer_id):
+        raise NotFoundError("Fertilizer product not found")
     inv = db.scalar(
         select(DealerInventory).where(
             DealerInventory.dealer_id == payload.dealer_id,
@@ -533,6 +576,12 @@ def create_user(
 ):
     if db.scalar(select(User).where(User.username == payload.username)):
         raise ConflictError("Username already exists")
+    if db.scalar(select(User).where(User.email == payload.email)):
+        raise ConflictError("Email already exists")
+    if not db.get(Role, payload.role_id):
+        raise NotFoundError("Role not found")
+    if payload.dealer_id is not None and not db.get(Dealer, payload.dealer_id):
+        raise NotFoundError("Dealer not found")
     user = User(
         username=payload.username,
         email=payload.email,

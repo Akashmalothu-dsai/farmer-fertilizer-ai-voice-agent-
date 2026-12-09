@@ -1,4 +1,6 @@
-from fastapi import APIRouter, Depends
+from typing import Optional
+
+from fastapi import APIRouter, Body, Depends
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -71,8 +73,9 @@ def get_booking(booking_id: int, db: Session = Depends(get_db)):
 @router.post("/{booking_id}/cancel", response_model=BookingRead)
 def cancel_booking(
     booking_id: int,
-    payload: BookingCancelRequest = BookingCancelRequest(),
+    payload: Optional[BookingCancelRequest] = Body(default=None),
     db: Session = Depends(get_db),
 ):
-    booking = booking_service.cancel_booking(db, booking_id, reason=payload.reason)
+    reason = payload.reason if payload else "Cancelled by operator/farmer"
+    booking = booking_service.cancel_booking(db, booking_id, reason=reason)
     return _serialize_booking(db, booking)

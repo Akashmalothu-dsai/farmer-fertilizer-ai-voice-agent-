@@ -75,13 +75,17 @@ export const UsersRolesPage: React.FC = () => {
         ))}
       </div>
 
-      <form onSubmit={handleCreate} className="bg-white border border-slate-200 rounded-xl p-4 grid grid-cols-2 md:grid-cols-6 gap-3">
+      <form onSubmit={handleCreate} className="bg-white border border-slate-200 rounded-xl p-4 grid grid-cols-2 md:grid-cols-7 gap-3">
         <input placeholder="Username" value={form.username} onChange={(e) => setForm({ ...form, username: e.target.value })} className="border rounded-lg px-3 py-2 text-sm" required />
         <input placeholder="Email" type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className="border rounded-lg px-3 py-2 text-sm" required />
         <input placeholder="Full Name" value={form.full_name} onChange={(e) => setForm({ ...form, full_name: e.target.value })} className="border rounded-lg px-3 py-2 text-sm" required />
         <input placeholder="Password" type="password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} className="border rounded-lg px-3 py-2 text-sm" required />
         <select value={form.role_id} onChange={(e) => setForm({ ...form, role_id: Number(e.target.value) })} className="border rounded-lg px-3 py-2 text-sm">
           {roles.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
+        </select>
+        <select value={form.dealer_id} onChange={(e) => setForm({ ...form, dealer_id: e.target.value })} className="border rounded-lg px-3 py-2 text-sm">
+          <option value="">Global (No Dealer)</option>
+          {dealers.map((d) => <option key={d.id} value={d.id}>{d.dealer_code} — {d.shop_name}</option>)}
         </select>
         <button type="submit" className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-semibold text-sm px-4 py-2">
           Create User

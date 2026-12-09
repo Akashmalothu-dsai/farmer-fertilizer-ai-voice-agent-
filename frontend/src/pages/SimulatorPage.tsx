@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   CheckCircle2,
   Delete,
@@ -63,7 +63,13 @@ export const SimulatorPage: React.FC = () => {
   const [callState, setCallState] = useState<CallSessionState | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [autoSpeak, setAutoSpeak] = useState(true);
   const [recentCalls, setRecentCalls] = useState<CallSessionState[]>([]);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const audioUrlRef = useRef<string | null>(null);
+  const utterRef = useRef<SpeechSynthesisUtterance | null>(null);
+  const ttsKeepAliveRef = useRef<number | null>(null);
+  const speechSeqRef = useRef(0);
 
   const [lands, setLands] = useState<LandParcel[]>([]);
   const [bookingDetail, setBookingDetail] = useState<Booking | null>(null);
@@ -80,6 +86,18 @@ export const SimulatorPage: React.FC = () => {
 
   useEffect(() => {
     loadRecentCalls();
+    if ("speechSynthesis" in window) {
+      const loadVoices = () => window.speechSynthesis.getVoices();
+      loadVoices();
+      window.speechSynthesis.addEventListener?.("voiceschanged", loadVoices);
+      return () => {
+        window.speechSynthesis.removeEventListener?.("voiceschanged", loadVoices);
+        stopPlayback();
+      };
+    }
+    return () => {
+      stopPlayback();
+    };
   }, []);
 
   useEffect(() => {
@@ -108,27 +126,147 @@ export const SimulatorPage: React.FC = () => {
     }
   }, [callState?.authenticated_farmer_id, callState?.booking_id]);
 
-  const speakPrompt = (text: string, audioBase64?: string | null, language?: string) => {
-    if (audioBase64) {
-      const audio = new Audio(`data:audio/mpeg;base64,${audioBase64}`);
-      audio.play().catch(() => {});
-      return;
-    }
-    if ("speechSynthesis" in window) {
-      window.speechSynthesis.cancel();
-      const utter = new SpeechSynthesisUtterance(text);
-      const langMap: Record<string, string> = {
-        te: "te-IN",
-        hi: "hi-IN",
-        en: "en-IN",
-      };
-      utter.lang = langMap[language || "en"] || "en-IN";
-      utter.rate = 1.0;
-      window.speechSynthesis.speak(utter);
+  const clearTtsKeepAlive = () => {
+    if (ttsKeepAliveRef.current !== null) {
+      window.clearInterval(ttsKeepAliveRef.current);
+      ttsKeepAliveRef.current = null;
     }
   };
 
+  const stopPlayback = () => {
+    speechSeqRef.current += 1;
+    clearTtsKeepAlive();
+    utterRef.current = null;
+    if (audioRef.current) {
+      audioRef.current.onended = null;
+      audioRef.current.onerror = null;
+      audioRef.current.pause();
+      audioRef.current.currentTime = 0;
+      audioRef.current = null;
+    }
+    if (audioUrlRef.current) {
+      URL.revokeObjectURL(audioUrlRef.current);
+      audioUrlRef.current = null;
+    }
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+    }
+  };
+
+  const pickSpeechVoice = (targetLang: string): SpeechSynthesisVoice | null => {
+    if (!("speechSynthesis" in window)) return null;
+    const voices = window.speechSynthesis.getVoices();
+    if (!voices.length) return null;
+    const normalized = targetLang.toLowerCase();
+    const prefix = normalized.split("-")[0];
+    return (
+      voices.find((v) => v.lang.toLowerCase() === normalized) ||
+      voices.find((v) => v.lang.toLowerCase().startsWith(`${prefix}-`)) ||
+      voices.find((v) => v.lang.toLowerCase().startsWith(prefix)) ||
+      null
+    );
+  };
+
+  const splitSpeechChunks = (text: string): string[] => {
+    const cleaned = text.replace(/\s+/g, " ").trim();
+    if (!cleaned) return [];
+    const parts = cleaned
+      .split(/(?<=[.?!।])\s+/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+    return parts.length ? parts : [cleaned];
+  };
+
+  const speakBrowserTts = (text: string, language?: string) => {
+    if (!("speechSynthesis" in window)) return;
+    const seq = ++speechSeqRef.current;
+    clearTtsKeepAlive();
+    window.speechSynthesis.cancel();
+
+    const langMap: Record<string, string> = {
+      te: "te-IN",
+      hi: "hi-IN",
+      en: "en-IN",
+    };
+    const targetLang = langMap[language || "en"] || "en-IN";
+    const chunks = splitSpeechChunks(text);
+    if (!chunks.length) return;
+
+    const speakNext = (index: number) => {
+      if (seq !== speechSeqRef.current || index >= chunks.length) {
+        clearTtsKeepAlive();
+        utterRef.current = null;
+        return;
+      }
+      const utter = new SpeechSynthesisUtterance(chunks[index]);
+      utter.lang = targetLang;
+      const matchedVoice = pickSpeechVoice(targetLang);
+      if (matchedVoice) {
+        utter.voice = matchedVoice;
+      }
+      utter.rate = language === "te" ? 0.92 : 0.98;
+      utter.pitch = 1.0;
+      utter.onend = () => speakNext(index + 1);
+      utter.onerror = () => {
+        clearTtsKeepAlive();
+        utterRef.current = null;
+      };
+      utterRef.current = utter;
+      window.speechSynthesis.speak(utter);
+    };
+
+    // Keep Chromium speechSynthesis alive across long prompts
+    ttsKeepAliveRef.current = window.setInterval(() => {
+      if ("speechSynthesis" in window && window.speechSynthesis.speaking) {
+        window.speechSynthesis.resume();
+      }
+    }, 4000);
+
+    speakNext(0);
+  };
+
+  const speakPrompt = (text: string, audioBase64?: string | null, language?: string) => {
+    stopPlayback();
+    if (audioBase64) {
+      try {
+        const binary = atob(audioBase64);
+        const bytes = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i++) {
+          bytes[i] = binary.charCodeAt(i);
+        }
+        const blob = new Blob([bytes], { type: "audio/mpeg" });
+        const url = URL.createObjectURL(blob);
+        audioUrlRef.current = url;
+
+        const audio = new Audio(url);
+        audioRef.current = audio;
+        audio.onended = () => {
+          if (audioUrlRef.current === url) {
+            URL.revokeObjectURL(url);
+            audioUrlRef.current = null;
+          }
+          if (audioRef.current === audio) {
+            audioRef.current = null;
+          }
+        };
+        audio.onerror = () => {
+          stopPlayback();
+          speakBrowserTts(text, language);
+        };
+        audio.play().catch(() => {
+          stopPlayback();
+          speakBrowserTts(text, language);
+        });
+        return;
+      } catch {
+        stopPlayback();
+      }
+    }
+    speakBrowserTts(text, language);
+  };
+
   const handleStartCall = async () => {
+    stopPlayback();
     setError(null);
     setLoading(true);
     setDigits("");
@@ -139,6 +277,9 @@ export const SimulatorPage: React.FC = () => {
         caller_mobile: callerMobile.trim() || null,
       });
       setCallState(res);
+      if (autoSpeak && res.prompt_text) {
+        speakPrompt(res.prompt_text, res.audio_base64, res.language);
+      }
       loadRecentCalls();
     } catch (err: any) {
       setError(err.message || "Failed to start call");
@@ -149,10 +290,14 @@ export const SimulatorPage: React.FC = () => {
 
   const handleEndCall = async () => {
     if (!callState) return;
+    stopPlayback();
     setLoading(true);
     try {
       const res = await api.post<CallSessionState>(`/demo/calls/${callState.id}/end`);
       setCallState(res);
+      if (autoSpeak && res.prompt_text) {
+        speakPrompt(res.prompt_text, res.audio_base64, res.language);
+      }
       loadRecentCalls();
     } catch (err: any) {
       setError(err.message || "Failed to end call");
@@ -174,6 +319,9 @@ export const SimulatorPage: React.FC = () => {
       );
       setCallState(res);
       setDigits("");
+      if (autoSpeak && res.prompt_text) {
+        speakPrompt(res.prompt_text, res.audio_base64, res.language);
+      }
       loadRecentCalls();
     } catch (err: any) {
       setError(err.message || "Failed to send keypad input");
@@ -185,7 +333,9 @@ export const SimulatorPage: React.FC = () => {
   const handleKeyPress = (key: string) => {
     if (!callState || callState.status !== "ACTIVE") return;
     if (key === "#") {
-      submitDigits(digits || "#");
+      if (digits.trim()) {
+        submitDigits(digits);
+      }
       return;
     }
     if (key === "*") {
@@ -293,18 +443,33 @@ export const SimulatorPage: React.FC = () => {
               <span className="text-xs font-bold uppercase tracking-wider text-emerald-800">
                 Current Voice-Agent Prompt ({callState?.language?.toUpperCase() || "EN"})
               </span>
-              {callState?.prompt_text && (
-                <button
-                  type="button"
-                  onClick={() =>
-                    speakPrompt(callState.prompt_text, callState.audio_base64, callState.language)
-                  }
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium"
-                >
-                  <Volume2 className="w-3.5 h-3.5" />
-                  Play Audio
-                </button>
-              )}
+              <div className="flex items-center gap-2">
+                <label className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-900 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={autoSpeak}
+                    onChange={(e) => {
+                      const next = e.target.checked;
+                      setAutoSpeak(next);
+                      if (!next) stopPlayback();
+                    }}
+                    className="rounded border-emerald-400 text-emerald-600 focus:ring-emerald-500"
+                  />
+                  Auto-Speak
+                </label>
+                {callState?.prompt_text && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      speakPrompt(callState.prompt_text, callState.audio_base64, callState.language)
+                    }
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium"
+                  >
+                    <Volume2 className="w-3.5 h-3.5" />
+                    Play Audio
+                  </button>
+                )}
+              </div>
             </div>
             <p className="text-sm text-emerald-950 leading-relaxed font-medium">
               {callState?.prompt_text ||
@@ -617,7 +782,10 @@ export const SimulatorPage: React.FC = () => {
                   <td className="py-2">
                     <button
                       type="button"
-                      onClick={() => setCallState(c)}
+                      onClick={() => {
+                        stopPlayback();
+                        setCallState(c);
+                      }}
                       className="text-emerald-700 hover:underline font-medium"
                     >
                       Inspect

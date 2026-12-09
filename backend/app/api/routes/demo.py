@@ -53,4 +53,4 @@ def list_recent_demo_calls(db: Session = Depends(get_db)):
             select(CallSession).order_by(CallSession.started_at.desc()).limit(30)
         )
     )
-    return [orchestrator.get_call_state(db, s.id) for s in sessions]
+    return [orchestrator.get_call_state(db, s.id, synthesize_audio=False) for s in sessions]

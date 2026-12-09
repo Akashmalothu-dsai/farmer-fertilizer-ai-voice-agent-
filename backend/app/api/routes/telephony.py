@@ -34,7 +34,13 @@ def _format_telephony_response(
         if call_state.state in ("CALL_ENDED", "CALL_COMPLETED"):
             xml = exotel_client.build_hangup_exoml(call_state.prompt_text)
         else:
-            num_digits = 6 if call_state.state == "OTP_VERIFICATION" else 10 if call_state.state == "MANUAL_MOBILE_INPUT" else 1
+            digit_limits = {
+                "OTP_VERIFICATION": 6,
+                "MANUAL_MOBILE_INPUT": 10,
+                "SELECT_FARMER_RECORD": 6,
+                "QUANTITY_INPUT": 3,
+            }
+            num_digits = digit_limits.get(call_state.state, 1)
             xml = exotel_client.build_gather_exoml(
                 prompt_text=call_state.prompt_text,
                 action_url=dtmf_url,

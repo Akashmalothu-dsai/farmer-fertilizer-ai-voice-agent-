@@ -12,8 +12,13 @@ export const NotificationsPage: React.FC = () => {
   useEffect(load, []);
 
   const retry = async (id: number) => {
-    await api.post(`/notifications/${id}/retry`);
-    load();
+    setError(null);
+    try {
+      await api.post(`/notifications/${id}/retry`);
+      load();
+    } catch (err: any) {
+      setError(err.message || "Failed to retry notification");
+    }
   };
 
   return (
@@ -43,6 +48,9 @@ export const NotificationsPage: React.FC = () => {
                   <span className={`px-2 py-0.5 rounded-full text-xs font-semibold ${n.status === "SENT" ? "bg-emerald-100 text-emerald-800" : "bg-rose-100 text-rose-800"}`}>
                     {n.status}
                   </span>
+                  {n.last_error && (
+                    <div className="text-[11px] text-rose-600 mt-1">{n.last_error}</div>
+                  )}
                 </td>
                 <td className="p-3 font-mono text-xs">{n.provider_message_id || "—"}</td>
                 <td className="p-3">

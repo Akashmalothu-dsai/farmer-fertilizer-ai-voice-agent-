@@ -19,7 +19,15 @@ export const LandsPage: React.FC = () => {
 
   const load = () => {
     api.get<LandParcel[]>("/admin/lands").then(setLands).catch((e) => setError(e.message));
-    api.get<Farmer[]>("/admin/farmers").then(setFarmers).catch(() => {});
+    api.get<Farmer[]>("/admin/farmers").then((fList) => {
+      setFarmers(fList);
+      if (fList[0]) {
+        setForm((prev) => ({
+          ...prev,
+          farmer_id: fList.some((x) => x.id === prev.farmer_id) ? prev.farmer_id : fList[0].id,
+        }));
+      }
+    }).catch(() => {});
   };
   useEffect(load, []);
 

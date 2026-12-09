@@ -17,6 +17,16 @@ import { SimulatorPage } from "./pages/SimulatorPage";
 import { UsersRolesPage } from "./pages/UsersRolesPage";
 import { api } from "./services/api";
 
+const PAGE_ROLES: Partial<Record<PageKey, string[]>> = {
+  farmers: ["SUPER_ADMIN", "DEPARTMENT_ADMIN", "OPERATOR"],
+  lands: ["SUPER_ADMIN", "DEPARTMENT_ADMIN", "OPERATOR"],
+  crops: ["SUPER_ADMIN", "DEPARTMENT_ADMIN", "OPERATOR"],
+  eligibility: ["SUPER_ADMIN", "DEPARTMENT_ADMIN", "OPERATOR"],
+  notifications: ["SUPER_ADMIN", "DEPARTMENT_ADMIN", "OPERATOR"],
+  calls: ["SUPER_ADMIN", "DEPARTMENT_ADMIN", "OPERATOR"],
+  users: ["SUPER_ADMIN", "DEPARTMENT_ADMIN"],
+};
+
 const AppShell: React.FC = () => {
   const { user, loading } = useAuth();
   const [page, setPage] = useState<PageKey>("simulator");
@@ -26,6 +36,15 @@ const AppShell: React.FC = () => {
     sms: string;
     otp: string;
   }>();
+
+  useEffect(() => {
+    if (user) {
+      const allowed = PAGE_ROLES[page];
+      if (allowed && !allowed.includes(user.role)) {
+        setPage("overview");
+      }
+    }
+  }, [user, page]);
 
   useEffect(() => {
     api

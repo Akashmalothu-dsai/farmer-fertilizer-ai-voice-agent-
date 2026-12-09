@@ -35,10 +35,15 @@ export const FarmersPage: React.FC = () => {
   };
 
   const toggleStatus = async (f: Farmer) => {
-    await api.put(`/admin/farmers/${f.id}`, {
-      status: f.status === "ACTIVE" ? "INACTIVE" : "ACTIVE",
-    });
-    load();
+    setError(null);
+    try {
+      await api.put(`/admin/farmers/${f.id}`, {
+        status: f.status === "ACTIVE" ? "INACTIVE" : "ACTIVE",
+      });
+      load();
+    } catch (err: any) {
+      setError(err.message || "Failed to update farmer status");
+    }
   };
 
   return (
