@@ -1,6 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { LanguageCode } from "../i18n";
 import { api } from "../services/api";
+import {
+  playBase64Audio,
+  speakBrowserTts,
+  stopAllVoicePlayback,
+} from "../utils/voice";
 import type {
   Booking,
   CallSessionState,
@@ -69,38 +74,10 @@ export function useCallSession() {
   const [speechEndpointSupported, setSpeechEndpointSupported] = useState(false);
 
   const lastRetryRef = useRef<(() => Promise<void>) | null>(null);
-  const audioRef = useRef<HTMLAudioElement | null>(null);
-  const audioUrlRef = useRef<string | null>(null);
-  const utterRef = useRef<SpeechSynthesisUtterance | null>(null);
-  const ttsKeepAliveRef = useRef<number | null>(null);
-  const speechSeqRef = useRef(0);
-
-  const clearTtsKeepAlive = useCallback(() => {
-    if (ttsKeepAliveRef.current !== null) {
-      window.clearInterval(ttsKeepAliveRef.current);
-      ttsKeepAliveRef.current = null;
-    }
-  }, []);
 
   const stopPlayback = useCallback(() => {
-    speechSeqRef.current += 1;
-    clearTtsKeepAlive();
-    utterRef.current = null;
-    if (audioRef.current) {
-      audioRef.current.onended = null;
-      audioRef.current.onerror = null;
-      audioRef.current.pause();
-      audioRef.current.currentTime = 0;
-      audioRef.current = null;
-    }
-    if (audioUrlRef.current) {
-      URL.revokeObjectURL(audioUrlRef.current);
-      audioUrlRef.current = null;
-    }
-    if ("speechSynthesis" in window) {
-      window.speechSynthesis.cancel();
-    }
-  }, [clearTtsKeepAlive]);
+    stopAllVoicePlayback();
+  }, []);
 
   const loadCatalogsAndCheckHealth = useCallback(async () => {
     try {
@@ -185,123 +162,17 @@ export function useCallSession() {
     }
   }, [callState?.authenticated_farmer_id, callState?.booking_id]);
 
-  const pickSpeechVoice = useCallback((targetLang: string): SpeechSynthesisVoice | null => {
-    if (!("speechSynthesis" in window)) return null;
-    const voices = window.speechSynthesis.getVoices();
-    if (!voices.length) return null;
-    const normalized = targetLang.toLowerCase();
-    const prefix = normalized.split("-")[0];
-    return (
-      voices.find((v) => v.lang.toLowerCase() === normalized) ||
-      voices.find((v) => v.lang.toLowerCase().startsWith(`${prefix}-`)) ||
-      voices.find((v) => v.lang.toLowerCase().startsWith(prefix)) ||
-      null
-    );
-  }, []);
-
-  const splitSpeechChunks = useCallback((text: string): string[] => {
-    const cleaned = text.replace(/\s+/g, " ").trim();
-    if (!cleaned) return [];
-    const parts = cleaned
-      .split(/(?<=[.?!।])\s+/)
-      .map((s) => s.trim())
-      .filter(Boolean);
-    return parts.length ? parts : [cleaned];
-  }, []);
-
-  const speakBrowserTts = useCallback(
-    (text: string, language?: string) => {
-      if (!("speechSynthesis" in window)) return;
-      const seq = ++speechSeqRef.current;
-      clearTtsKeepAlive();
-      window.speechSynthesis.cancel();
-
-      const langMap: Record<string, string> = {
-        te: "te-IN",
-        hi: "hi-IN",
-        en: "en-IN",
-      };
-      const targetLang = langMap[language || "en"] || "en-IN";
-      const chunks = splitSpeechChunks(text);
-      if (!chunks.length) return;
-
-      const speakNext = (index: number) => {
-        if (seq !== speechSeqRef.current || index >= chunks.length) {
-          clearTtsKeepAlive();
-          utterRef.current = null;
-          return;
-        }
-        const utter = new SpeechSynthesisUtterance(chunks[index]);
-        utter.lang = targetLang;
-        const matchedVoice = pickSpeechVoice(targetLang);
-        if (matchedVoice) {
-          utter.voice = matchedVoice;
-        }
-        utter.rate = language === "te" ? 0.92 : 0.98;
-        utter.pitch = 1.0;
-        utter.onend = () => speakNext(index + 1);
-        utter.onerror = () => {
-          clearTtsKeepAlive();
-          utterRef.current = null;
-        };
-        utterRef.current = utter;
-        window.speechSynthesis.speak(utter);
-      };
-
-      // Keep Chromium speechSynthesis alive across long prompts
-      ttsKeepAliveRef.current = window.setInterval(() => {
-        if ("speechSynthesis" in window && window.speechSynthesis.speaking) {
-          window.speechSynthesis.resume();
-        }
-      }, 4000);
-
-      speakNext(0);
-    },
-    [clearTtsKeepAlive, pickSpeechVoice, splitSpeechChunks]
-  );
-
   const speakPrompt = useCallback(
     (text: string, audioBase64?: string | null, language?: string) => {
       stopPlayback();
       if (!text) return;
       if (audioBase64) {
-        try {
-          const binary = atob(audioBase64);
-          const bytes = new Uint8Array(binary.length);
-          for (let i = 0; i < binary.length; i++) {
-            bytes[i] = binary.charCodeAt(i);
-          }
-          const blob = new Blob([bytes], { type: "audio/mpeg" });
-          const url = URL.createObjectURL(blob);
-          audioUrlRef.current = url;
-
-          const audio = new Audio(url);
-          audioRef.current = audio;
-          audio.onended = () => {
-            if (audioUrlRef.current === url) {
-              URL.revokeObjectURL(url);
-              audioUrlRef.current = null;
-            }
-            if (audioRef.current === audio) {
-              audioRef.current = null;
-            }
-          };
-          audio.onerror = () => {
-            stopPlayback();
-            speakBrowserTts(text, language);
-          };
-          audio.play().catch(() => {
-            stopPlayback();
-            speakBrowserTts(text, language);
-          });
-          return;
-        } catch {
-          stopPlayback();
-        }
+        playBase64Audio(audioBase64, text, language || "en");
+        return;
       }
-      speakBrowserTts(text, language);
+      speakBrowserTts(text, language || "en");
     },
-    [speakBrowserTts, stopPlayback]
+    [stopPlayback]
   );
 
   const startCall = useCallback(

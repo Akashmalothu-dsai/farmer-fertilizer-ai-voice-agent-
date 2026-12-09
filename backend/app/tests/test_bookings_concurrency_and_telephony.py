@@ -398,3 +398,64 @@ def test_otp_two_extra_chances_and_call_exit_on_third_failure(client):
     assert r3["state"] == "LAND_SELECTION"
     assert r3["status"] == "ACTIVE"
     assert r3["otp_verified"] is True
+
+
+def test_tts_endpoint_and_elevenlabs_telugu_fallback(client, monkeypatch):
+    from app.core.config import get_settings
+    from app.integrations.elevenlabs import elevenlabs_client as el_module
+
+    # Mock mode TTS endpoint returns clean metadata
+    resp = client.post(
+        "/api/v1/telephony/tts",
+        json={"text": "తెలుగు కోసం 1 నొక్కండి", "language": "te"},
+    )
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["voice_mode"] == "mock"
+    assert body["language"] == "te"
+    assert body["content_type"] == "audio/mpeg"
+
+    # Verify ElevenLabs Telugu uses eleven_v3 + language_code=te + premade fallback on 402
+    el_module._TTS_CACHE.clear()
+    monkeypatch.setenv("VOICE_MODE", "elevenlabs")
+    monkeypatch.setenv("ELEVENLABS_API_KEY", "test-key")
+    monkeypatch.setenv("ELEVENLABS_VOICE_ID", "library_voice_402")
+    get_settings.cache_clear()
+
+    calls = []
+
+    class DummyResponse:
+        def __init__(self, status_code: int, content: bytes = b"", text: str = ""):
+            self.status_code = status_code
+            self.content = content
+            self.text = text
+
+    class DummyHttpxClient:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def post(self, url, headers=None, json=None):
+            calls.append((url, json))
+            if "library_voice_402" in url:
+                return DummyResponse(402, text="paid_plan_required")
+            return DummyResponse(200, content=b"ID3-telugu-mp3")
+
+    monkeypatch.setattr(el_module.httpx, "Client", DummyHttpxClient)
+
+    result = el_module.ElevenLabsClient().synthesize_speech("రైతు   స్వాగతం", language="te")
+    assert result.mode == "elevenlabs"
+    assert result.audio_base64 is not None
+    assert len(calls) == 2
+    assert el_module.DEFAULT_PREMADE_VOICE_ID in calls[1][0]
+    assert calls[1][1]["model_id"] == "eleven_v3"
+    assert calls[1][1]["language_code"] == "te"
+    assert calls[1][1]["voice_settings"]["use_speaker_boost"] is True
+
+    get_settings.cache_clear()
+

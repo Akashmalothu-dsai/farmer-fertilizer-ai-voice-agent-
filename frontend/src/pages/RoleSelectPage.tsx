@@ -5,6 +5,7 @@ import { AdminArt } from "../components/illustrations/AdminArt";
 import { FarmerArt } from "../components/illustrations/FarmerArt";
 import { RoleCard } from "../components/ui";
 import { UI_STRINGS } from "../i18n";
+import { speakViaBackendOrBrowser, stopAllVoicePlayback } from "../utils/voice";
 
 export const RoleSelectPage: React.FC<{ animateReveal?: boolean }> = ({
   animateReveal = false,
@@ -13,18 +14,14 @@ export const RoleSelectPage: React.FC<{ animateReveal?: boolean }> = ({
 
   useEffect(() => {
     document.documentElement.lang = "en";
+    return () => stopAllVoicePlayback();
   }, []);
 
   const t = UI_STRINGS.en;
 
   const speakRole = (role: "farmer" | "admin") => {
-    if (!("speechSynthesis" in window)) return;
-    window.speechSynthesis.cancel();
     const text = role === "farmer" ? "Farmer" : "Administrator";
-    const utter = new SpeechSynthesisUtterance(text);
-    utter.lang = "en-IN";
-    utter.rate = 0.95;
-    window.speechSynthesis.speak(utter);
+    void speakViaBackendOrBrowser(text, "en");
   };
 
   return (
